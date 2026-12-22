@@ -2,14 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Milage">
+<meta name="apple-mobile-web-app-title" content="Mileage">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Mileage 3.23.6</title>
+<title>Mileage 3.24.1</title>
 <style>
 :root{
   --bg:#0f172a;--bg2:#1e293b;--bg3:#334155;
@@ -181,13 +181,29 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
 .measure-body .accordion-inner{padding:0}
 .measure-body .measure-panel{display:block}
 .measure-panel-placeholder{display:none}
+#storageNotice button{min-height:40px;padding:6px 10px;margin:4px;border-radius:8px;border:0;background:#fff;color:#842029}
+#storageNotice:not([hidden])+.header{padding-top:6px}
+#snackbar{bottom:calc(72px + env(safe-area-inset-bottom,0px));white-space:normal;text-align:center;width:max-content;max-width:92vw;z-index:9900}
+.btn-sm,.car-tab{min-height:40px}
+.car-tab-add{width:40px;height:40px}
+.car-tabs,.two-col>*,.four-grid>*,.metrics>*,.calc-grid>*,.setting-grid>*{min-width:0}
+.metric-value{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+input.form-input,textarea.form-input,select.form-input{font-size:max(16px,1.14em);min-width:0;max-width:100%}
+input[type=range]{min-height:42px;accent-color:#60a5fa}
+button:focus-visible,.form-input:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+@media(max-width:380px){
+ .scroll-area,.measure-body{padding-left:10px;padding-right:10px}
+ .card{padding:12px}.form-input{padding:11px 8px}
+ .btn-sm{padding:6px 8px}.header{padding-left:10px;padding-right:10px}
+ .header-top{flex-wrap:wrap;gap:6px}
+}
 </style>
 </head>
 <body>
 <div id="app">
   <div class="header">
     <div class="header-top">
-      <span class="header-title">Mileage <span class="header-version">3.23.6</span></span>
+      <span class="header-title">Mileage <span class="header-version">3.24.1</span></span>
       <div style="display:flex;align-items:center;gap:10px">
         <div id="updateBadge" style="display:none">
           <a id="updateLink" href="#" style="font-size:11px;background:rgba(245,158,11,.2);color:#fcd34d;border:1px solid rgba(245,158,11,.3);padding:4px 10px;border-radius:20px;text-decoration:none;cursor:pointer" onclick="showUpdateModal(event)">🆕 アップデートあり</a>
@@ -200,7 +216,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
     </div>
     <div style="display:flex;align-items:center;gap:8px">
       <div class="car-tabs" id="carTabs"></div>
-      <button class="car-tab-add" onclick="showAddCarModal()">+</button>
+      <button class="car-tab-add" aria-label="車両を追加" onclick="showAddCarModal()">+</button>
     </div>
   </div>
 
@@ -220,7 +236,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       <div class="card">
         <p class="section-title">消耗品を記録</p>
         <div class="form-group">
-          <label class="form-label">部品・オイルの種類</label>
+          <label class="form-label" for="partType">部品・オイルの種類</label>
           <select class="form-input" id="partType">
             <option value="oil">エンジンオイル</option>
             <option value="tire">タイヤ</option>
@@ -233,7 +249,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
           </select>
         </div>
         <div class="form-group" id="otherNameGroup" style="display:none">
-          <label class="form-label">部品名</label>
+          <label class="form-label" for="otherName">部品名</label>
           <input type="text" class="form-input" id="otherName" placeholder="例: スパークプラグ">
         </div>
         <div class="form-group" id="oilFilterGroup" style="display:none">
@@ -244,25 +260,25 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
           <div id="oilFilterHint" style="font-size:11px;color:var(--amber);margin-top:4px"></div>
         </div>
         <div class="form-group">
-          <label class="form-label">交換時の走行距離 (km)</label>
+          <label class="form-label" for="recOdo">交換時の走行距離 (km)</label>
           <input type="number" class="form-input" id="recOdo" placeholder="例: 45000" inputmode="numeric">
         </div>
         <div class="form-group">
-          <label class="form-label">交換日</label>
+          <label class="form-label" for="recDate">交換日</label>
           <input type="date" class="form-input" id="recDate">
         </div>
         <div class="two-col" style="align-items:end">
           <div class="form-group">
-            <label class="form-label">次回まであと何km？（任意）</label>
+            <label class="form-label" for="recInterval">次回まであと何km？（任意）</label>
             <input type="number" class="form-input" id="recInterval" placeholder="例: 3000" inputmode="numeric">
           </div>
           <div class="form-group">
-            <label class="form-label">次回まであと何日？（任意）</label>
+            <label class="form-label" for="recIntervalDays">次回まであと何日？（任意）</label>
             <input type="number" class="form-input" id="recIntervalDays" placeholder="例: 180" inputmode="numeric">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">メモ（任意）</label>
+          <label class="form-label" for="recNote">メモ（任意）</label>
           <input type="text" class="form-input" id="recNote" placeholder="例: 5W-30 使用">
         </div>
         <button class="btn btn-primary" onclick="saveRecord()">保存する</button>
@@ -274,11 +290,11 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
           <p class="section-title">走行距離を更新</p>
           <p style="font-size:13px;color:var(--text3);margin-bottom:16px;line-height:1.6">定期的に入力すると次回交換まであと何日か推定できます</p>
           <div class="form-group">
-            <label class="form-label">今日の走行距離 (km)</label>
+            <label class="form-label" for="odoKm">今日の走行距離 (km)</label>
             <input type="number" class="form-input" id="odoKm" placeholder="例: 47500" inputmode="numeric">
           </div>
           <div class="form-group">
-            <label class="form-label">日付</label>
+            <label class="form-label" for="odoDate">日付</label>
             <input type="date" class="form-input" id="odoDate">
           </div>
           <button class="btn btn-primary" onclick="saveOdometer()">更新する</button>
@@ -327,28 +343,28 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
           <div class="required-section-title">基本</div>
           <div class="two-col">
             <div class="form-group">
-              <label class="form-label required">記録日</label>
+              <label class="form-label required" for="stDate">記録日</label>
               <input type="date" class="form-input" id="stDate">
             </div>
             <div class="form-group">
-              <label class="form-label">車重 (kg)</label>
+              <label class="form-label" for="stWeight">車重 (kg)</label>
               <input type="number" class="form-input" id="stWeight" inputmode="numeric">
             </div>
           </div>
           <div class="two-col">
             <div class="form-group" style="margin-bottom:0">
-              <label class="form-label">ニックネーム</label>
+              <label class="form-label" for="stNick">ニックネーム</label>
               <input type="text" class="form-input" id="stNick">
             </div>
             <div class="form-group" style="margin-bottom:0">
-              <label class="form-label">車種</label>
+              <label class="form-label" for="stCar">車種</label>
               <input type="text" class="form-input" id="stCar">
             </div>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">タイヤ銘柄</label>
+          <label class="form-label" for="stTire">タイヤ銘柄</label>
           <input type="text" class="form-input" id="stTire">
         </div>
 
@@ -485,7 +501,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
         <input type="hidden" id="stMeasFreqF">
         <input type="hidden" id="stMeasFreqR">
         <div class="form-group" style="margin-top:12px">
-          <label class="form-label">変更メモ</label>
+          <label class="form-label" for="stNote">変更メモ</label>
           <textarea class="form-input" id="stNote" rows="2" style="resize:none;height:auto" placeholder="例: フロント1段柔らかく / 車高F2mm下げ"></textarea>
         </div>
         <button class="btn btn-primary" onclick="saveSetting()">記録する（未レビュー）</button>
@@ -608,31 +624,31 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
         <p style="font-size:11px;color:var(--text3);margin-bottom:10px">選択中の車両の<b>最新セッティング</b>を読み込んで表示します。数値を変えるとリアルタイムで固有振動数が変わります。</p>
         <div class="two-col">
           <div class="form-group">
-            <label class="form-label">車重 (kg)</label>
+            <label class="form-label" for="calcWeight">車重 (kg)</label>
             <input type="number" class="form-input" id="calcWeight" inputmode="numeric" oninput="renderCalcFreq()">
           </div>
           <div class="form-group">
-            <label class="form-label">前軸荷重比 (%)</label>
+            <label class="form-label" for="calcRatioF">前軸荷重比 (%)</label>
             <input type="number" class="form-input" id="calcRatioF" inputmode="numeric" oninput="renderCalcFreq()" placeholder="例: 55">
           </div>
         </div>
         <div class="two-col">
           <div class="form-group">
-            <label class="form-label">レバー比 前</label>
+            <label class="form-label" for="calcLeverF">レバー比 前</label>
             <input type="number" class="form-input" id="calcLeverF" inputmode="decimal" step="0.01" oninput="renderCalcFreq()">
           </div>
           <div class="form-group">
-            <label class="form-label">レバー比 後</label>
+            <label class="form-label" for="calcLeverR">レバー比 後</label>
             <input type="number" class="form-input" id="calcLeverR" inputmode="decimal" step="0.01" oninput="renderCalcFreq()">
           </div>
         </div>
         <div class="two-col">
           <div class="form-group">
-            <label class="form-label">バネレート 前 (kgf/mm)</label>
+            <label class="form-label" for="calcSpringF">バネレート 前 (kgf/mm)</label>
             <input type="number" class="form-input" id="calcSpringF" inputmode="decimal" step="0.5" oninput="renderCalcFreq()">
           </div>
           <div class="form-group">
-            <label class="form-label">バネレート 後 (kgf/mm)</label>
+            <label class="form-label" for="calcSpringR">バネレート 後 (kgf/mm)</label>
             <input type="number" class="form-input" id="calcSpringR" inputmode="decimal" step="0.5" oninput="renderCalcFreq()">
           </div>
         </div>
@@ -650,11 +666,11 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
           <div class="accordion-inner">
             <div class="two-col">
               <div class="form-group">
-                <label class="form-label">目標 フロント (Hz)</label>
+                <label class="form-label" for="targetFreqF">目標 フロント (Hz)</label>
                 <input type="number" class="form-input" id="targetFreqF" placeholder="例: 2.5" inputmode="decimal" step="0.1">
               </div>
               <div class="form-group">
-                <label class="form-label">目標 リア (Hz)</label>
+                <label class="form-label" for="targetFreqR">目標 リア (Hz)</label>
                 <input type="number" class="form-input" id="targetFreqR" placeholder="例: 2.3" inputmode="decimal" step="0.1">
               </div>
             </div>
@@ -700,7 +716,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       <div class="card">
         <p class="section-title">プロフィール</p>
         <div class="form-group">
-          <label class="form-label">ニックネーム</label>
+          <label class="form-label" for="s-nick">ニックネーム</label>
           <input type="text" class="form-input" id="s-nick" maxlength="20">
         </div>
         <button class="btn btn-primary" onclick="saveProfile()">保存</button>
@@ -708,7 +724,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       <div class="card">
         <p class="section-title">表示設定</p>
         <div class="form-group">
-          <label class="form-label">文字サイズ</label>
+          <label class="form-label" for="s-fontsize">文字サイズ</label>
           <select class="form-input" id="s-fontsize" onchange="changeFontSize(this.value)">
             <option value="12">小</option>
             <option value="14" selected>標準</option>
@@ -733,7 +749,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       <div class="card">
         <p class="section-title">通知タイミング</p>
         <div class="form-group">
-          <label class="form-label">交換の何日前にアナウンス？</label>
+          <label class="form-label" for="s-notify">交換の何日前にアナウンス？</label>
           <select class="form-input" id="s-notify">
             <option value="7">7日前</option>
             <option value="14">14日前</option>
@@ -747,10 +763,12 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
         <p class="section-title">データ管理</p>
         <p style="font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.7">⚠️ SafariのWebサイトデータを消去するとデータが消えます。事前にエクスポートしてください。</p>
         <div class="two-col">
-          <button class="btn btn-success" onclick="exportData()">エクスポート</button>
+          <button class="btn btn-success" onclick="exportData()">テキストをコピー</button>
           <button class="btn" onclick="showImportModal()" style="background:var(--bg3);color:var(--text)">インポート</button>
         </div>
-        <button class="btn btn-danger" onclick="clearData()" style="margin-top:8px">すべてのデータを削除</button>
+        <button class="btn btn-primary" style="margin-top:8px" onclick="downloadBackup()">記録をファイルに保存</button>
+        <p style="font-size:12px;line-height:1.6;color:var(--text3);margin-top:6px">車両・整備・設定とグループ情報を含む個人用JSONです。走行の生ログは含みません。</p>
+        <button class="btn btn-danger" onclick="clearData()"  style="margin-top:8px">すべてのデータを削除</button>
       </div>
       <div class="card">
         <p class="section-title">ホーム画面に追加</p>
@@ -779,7 +797,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       <div class="card">
         <p class="section-title">バージョン情報</p>
         <div style="font-size:13px;color:var(--text2);line-height:2">
-          <p>現在のバージョン: <strong style="color:var(--text)">3.23.6</strong></p>
+          <p>現在のバージョン: <strong style="color:var(--text)">3.24.1</strong></p>
           <p id="versionNote" style="color:var(--text3);font-size:12px"></p>
         </div>
       </div>
@@ -849,51 +867,51 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
     <p class="modal-title" id="addCarModalTitle">車両を追加</p>
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">車両名</label>
+        <label class="form-label" for="newCarName">車両名</label>
         <input type="text" class="form-input" id="newCarName" maxlength="20">
       </div>
       <div class="form-group">
-        <label class="form-label">車重 (kg)</label>
+        <label class="form-label" for="newCarWeight">車重 (kg)</label>
         <input type="number" class="form-input" id="newCarWeight" inputmode="numeric">
       </div>
     </div>
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">前荷重比 (%)</label>
+        <label class="form-label" for="newCarFrontRatio">前荷重比 (%)</label>
         <input type="number" class="form-input" id="newCarFrontRatio" inputmode="decimal">
       </div>
       <div class="form-group">
-        <label class="form-label">後荷重比 (%)</label>
+        <label class="form-label" for="newCarRearRatio">後荷重比 (%)</label>
         <input type="number" class="form-input" id="newCarRearRatio" inputmode="decimal">
       </div>
     </div>
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">レバー比前</label>
+        <label class="form-label" for="newCarLeverF">レバー比前</label>
         <input type="number" class="form-input" id="newCarLeverF" inputmode="decimal">
       </div>
       <div class="form-group">
-        <label class="form-label">レバー比後</label>
+        <label class="form-label" for="newCarLeverR">レバー比後</label>
         <input type="number" class="form-input" id="newCarLeverR" inputmode="decimal">
       </div>
     </div>
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">バネレート前 (kgf/mm)</label>
+        <label class="form-label" for="newCarSpringF">バネレート前 (kgf/mm)</label>
         <input type="number" class="form-input" id="newCarSpringF" inputmode="decimal" step="0.5">
       </div>
       <div class="form-group">
-        <label class="form-label">バネレート後 (kgf/mm)</label>
+        <label class="form-label" for="newCarSpringR">バネレート後 (kgf/mm)</label>
         <input type="number" class="form-input" id="newCarSpringR" inputmode="decimal" step="0.5">
       </div>
     </div>
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">バネ下重量 前 (kg)</label>
+        <label class="form-label" for="newCarUnsprungF">バネ下重量 前 (kg)</label>
         <input type="number" class="form-input" id="newCarUnsprungF" inputmode="decimal" placeholder="例: 20">
       </div>
       <div class="form-group">
-        <label class="form-label">バネ下重量 後 (kg)</label>
+        <label class="form-label" for="newCarUnsprungR">バネ下重量 後 (kg)</label>
         <input type="number" class="form-input" id="newCarUnsprungR" inputmode="decimal" placeholder="例: 18">
       </div>
     </div>
@@ -908,11 +926,11 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
   <div class="modal">
     <p class="modal-title">グループに参加</p>
     <div class="form-group">
-      <label class="form-label">グループコード（6桁または12桁）</label>
+      <label class="form-label" for="joinCodeInput">グループコード（6桁または12桁）</label>
       <input type="text" class="form-input" id="joinCodeInput" maxlength="12" style="text-transform:uppercase;letter-spacing:2px;font-size:18px;text-align:center">
     </div>
     <div class="form-group">
-      <label class="form-label">このグループでの表示名（任意）</label>
+      <label class="form-label" for="joinNickInput">このグループでの表示名（任意）</label>
       <input type="text" class="form-input" id="joinNickInput">
     </div>
     <button class="btn btn-primary" onclick="joinGroup()">参加する</button>
@@ -933,7 +951,8 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
 <div class="modal-overlay" id="importModal" onclick="hideModal('importModal',event)">
   <div class="modal">
     <p class="modal-title">データをインポート</p>
-    <p style="font-size:13px;color:var(--text3);margin-bottom:12px">エクスポートしたテキストを貼り付けてください</p>
+    <p style="font-size:13px;color:var(--text3);margin-bottom:12px">自分で保存したJSONファイルを選ぶか、コピーした記録を貼り付けてください。</p>
+    <input type="file" aria-label="記録ファイル" accept=".json,application/json" style="max-width:100%;margin-bottom:10px" onchange="readBackup(this)">
     <div class="form-group">
       <textarea class="form-input" id="importText" rows="6" style="font-size:12px;font-family:monospace"></textarea>
     </div>
@@ -958,7 +977,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
     <input type="hidden" id="editRecId">
     <input type="hidden" id="editRecCarIdx">
     <div class="form-group">
-      <label class="form-label">部品・オイルの種類</label>
+      <label class="form-label" for="editPartType">部品・オイルの種類</label>
       <select class="form-input" id="editPartType" onchange="document.getElementById('editOtherNameGroup').style.display=this.value==='other'?'block':'none';document.getElementById('editOilFilterGroup').style.display=this.value==='oil'?'block':'none'">
         <option value="oil">エンジンオイル</option>
         <option value="oilfilter">オイルフィルター</option>
@@ -972,7 +991,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       </select>
     </div>
     <div class="form-group" id="editOtherNameGroup" style="display:none">
-      <label class="form-label">部品名</label>
+      <label class="form-label" for="editOtherName">部品名</label>
       <input type="text" class="form-input" id="editOtherName">
     </div>
     <div class="form-group" id="editOilFilterGroup" style="display:none">
@@ -983,26 +1002,26 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
     </div>
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">交換時走行距離 (km)</label>
+        <label class="form-label" for="editRecOdo">交換時走行距離 (km)</label>
         <input type="number" class="form-input" id="editRecOdo" inputmode="numeric">
       </div>
       <div class="form-group">
-        <label class="form-label">交換日</label>
+        <label class="form-label" for="editRecDate">交換日</label>
         <input type="date" class="form-input" id="editRecDate">
       </div>
     </div>
     <div class="two-col" style="align-items:end">
       <div class="form-group">
-        <label class="form-label">次回まであと何km？</label>
+        <label class="form-label" for="editRecInterval">次回まであと何km？</label>
         <input type="number" class="form-input" id="editRecInterval" inputmode="numeric" placeholder="空欄可">
       </div>
       <div class="form-group">
-        <label class="form-label">次回まであと何日？</label>
+        <label class="form-label" for="editRecIntervalDays">次回まであと何日？</label>
         <input type="number" class="form-input" id="editRecIntervalDays" inputmode="numeric" placeholder="空欄可">
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label">メモ</label>
+      <label class="form-label" for="editRecNote">メモ</label>
       <input type="text" class="form-input" id="editRecNote">
     </div>
     <button class="btn btn-primary" onclick="saveEditRecord()">更新する</button>
@@ -1022,16 +1041,16 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
     <div class="required-section" style="margin-bottom:14px">
       <div class="required-section-title">基本情報</div>
       <div class="form-group">
-        <label class="form-label">コース名</label>
+        <label class="form-label" for="editStCourse">コース名</label>
         <input type="text" class="form-input" id="editStCourse">
       </div>
       <div class="two-col">
         <div class="form-group">
-          <label class="form-label">日付</label>
+          <label class="form-label" for="editStDate">日付</label>
           <input type="date" class="form-input" id="editStDate">
         </div>
         <div class="form-group">
-          <label class="form-label">評価</label>
+          <label class="form-label" for="editStEval">評価</label>
           <select class="form-input" id="editStEval">
             <option value="5">⭐⭐⭐⭐⭐ 最高</option>
             <option value="4">⭐⭐⭐⭐ 良い</option>
@@ -1043,7 +1062,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       </div>
       <div class="two-col">
         <div class="form-group" style="margin-bottom:0">
-          <label class="form-label">路面</label>
+          <label class="form-label" for="editStSurface">路面</label>
           <select class="form-input" id="editStSurface">
             <option value="dry">ドライ</option>
             <option value="wet">ウェット</option>
@@ -1051,18 +1070,18 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
           </select>
         </div>
         <div class="form-group" style="margin-bottom:0">
-          <label class="form-label">気温 (°C)</label>
+          <label class="form-label" for="editStTemp">気温 (°C)</label>
           <input type="number" class="form-input" id="editStTemp" inputmode="numeric">
         </div>
       </div>
     </div>
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">タイヤ銘柄</label>
+        <label class="form-label" for="editStTire">タイヤ銘柄</label>
         <input type="text" class="form-input" id="editStTire">
       </div>
       <div class="form-group">
-        <label class="form-label">車重 (kg)</label>
+        <label class="form-label" for="editStWeight">車重 (kg)</label>
         <input type="number" class="form-input" id="editStWeight" inputmode="numeric">
       </div>
     </div>
@@ -1135,7 +1154,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       <div id="editMeasFreqText" style="font-size:13px;color:#60a5fa;padding:8px 0"></div>
     </div>
     <div class="form-group">
-      <label class="form-label">コメント</label>
+      <label class="form-label" for="editStNote">コメント</label>
       <textarea class="form-input" id="editStNote" rows="2" style="resize:none;height:auto"></textarea>
     </div>
     <button class="btn btn-primary" onclick="saveEditSetting()">更新する</button>
@@ -1154,7 +1173,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
     <input type="hidden" id="reviewStId">
     <input type="hidden" id="reviewCarIdx">
     <div class="form-group">
-      <label class="form-label">走行場所ジャンル</label>
+      <label class="form-label" for="reviewGenre">走行場所ジャンル</label>
       <select class="form-input" id="reviewGenre">
         <option value="">未選択</option>
         <option value="street">🛣 ストリート</option>
@@ -1162,22 +1181,22 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       </select>
     </div>
     <div class="form-group">
-      <label class="form-label required">コース名</label>
+      <label class="form-label required" for="reviewCourse">コース名</label>
       <input type="text" class="form-input" id="reviewCourse" placeholder="例: 鈴鹿">
     </div>
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label required">走行日</label>
+        <label class="form-label required" for="reviewDate">走行日</label>
         <input type="date" class="form-input" id="reviewDate">
       </div>
       <div class="form-group">
-        <label class="form-label">気温 (°C)</label>
+        <label class="form-label" for="reviewTemp">気温 (°C)</label>
         <input type="number" class="form-input" id="reviewTemp" inputmode="numeric">
       </div>
     </div>
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">路面</label>
+        <label class="form-label" for="reviewSurface">路面</label>
         <select class="form-input" id="reviewSurface">
           <option value="dry">ドライ</option>
           <option value="wet">ウェット</option>
@@ -1185,7 +1204,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">評価</label>
+        <label class="form-label" for="reviewEval">評価</label>
         <select class="form-input" id="reviewEval">
           <option value="5">⭐⭐⭐⭐⭐ 最高</option>
           <option value="4">⭐⭐⭐⭐ 良い</option>
@@ -1196,7 +1215,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label">レビューコメント（走行所感）</label>
+      <label class="form-label" for="reviewNote">レビューコメント（走行所感）</label>
       <textarea class="form-input" id="reviewNote" rows="3" style="resize:none;height:auto" placeholder="例: 進入は良くなったが立ち上がりでリアが流れる"></textarea>
     </div>
     <button class="btn btn-primary" onclick="saveReview()">レビューを保存</button>
@@ -1212,11 +1231,11 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
     </div>
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">比較 A</label>
+        <label class="form-label" for="compareA">比較 A</label>
         <select class="form-input" id="compareA"></select>
       </div>
       <div class="form-group">
-        <label class="form-label">比較 B</label>
+        <label class="form-label" for="compareB">比較 B</label>
         <select class="form-input" id="compareB"></select>
       </div>
     </div>
@@ -1232,11 +1251,11 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
     <input type="hidden" id="editOdomOrigDate">
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">日付</label>
+        <label class="form-label" for="editOdomDate">日付</label>
         <input type="date" class="form-input" id="editOdomDate">
       </div>
       <div class="form-group">
-        <label class="form-label">走行距離 (km)</label>
+        <label class="form-label" for="editOdomKm">走行距離 (km)</label>
         <input type="number" class="form-input" id="editOdomKm" inputmode="numeric">
       </div>
     </div>
@@ -1251,11 +1270,11 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
     <p class="modal-title" id="groupDetailTitle">セッティング詳細</p>
     <div id="groupDetailBody"></div>
     <div class="form-group" style="margin-top:14px">
-      <label class="form-label">自分の車</label>
+      <label class="form-label" for="groupDetailCarSel">自分の車</label>
       <select class="form-input" id="groupDetailCarSel" onchange="groupDetailSwitchCar(this.value)"></select>
     </div>
     <div class="form-group">
-      <label class="form-label">比較する自分のセッティング</label>
+      <label class="form-label" for="groupDetailMySel">比較する自分のセッティング</label>
       <select class="form-input" id="groupDetailMySel"></select>
     </div>
     <div class="two-col">
@@ -1273,24 +1292,24 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
     <input type="hidden" id="tlId">
     <div class="two-col">
       <div class="form-group">
-        <label class="form-label">日付</label>
+        <label class="form-label" for="tlDate">日付</label>
         <input type="date" class="form-input" id="tlDate">
       </div>
       <div class="form-group">
-        <label class="form-label">対象（どこを）</label>
+        <label class="form-label" for="tlTarget">対象（どこを）</label>
         <input type="text" class="form-input" id="tlTarget" placeholder="例: 車高調 / タイヤ空気圧">
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label">数値・設定</label>
+      <label class="form-label" for="tlSettings">数値・設定</label>
       <input type="text" class="form-input" id="tlSettings" placeholder="例: フロント全下げから6周戻し / エア1.6">
     </div>
     <div class="form-group">
-      <label class="form-label">コンディション（任意）</label>
+      <label class="form-label" for="tlCondition">コンディション（任意）</label>
       <input type="text" class="form-input" id="tlCondition" placeholder="例: 外気温19℃ 路面ドライ 冷感">
     </div>
     <div class="form-group">
-      <label class="form-label">所感（任意）</label>
+      <label class="form-label" for="tlNote">所感（任意）</label>
       <textarea class="form-input" id="tlNote" rows="2" placeholder="例: そこそこ食うが端まで使えてない"></textarea>
     </div>
     <div class="form-group">
@@ -1308,11 +1327,11 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
       <div style="margin-top:10px">
         <div class="two-col">
           <div class="form-group">
-            <label class="form-label">周回数</label>
+            <label class="form-label" for="cvTurns">周回数</label>
             <input type="number" class="form-input" id="cvTurns" inputmode="decimal" placeholder="2" oninput="calcConv()">
           </div>
           <div class="form-group">
-            <label class="form-label">ピッチ (mm/回)</label>
+            <label class="form-label" for="cvPitch">ピッチ (mm/回)</label>
             <input type="number" class="form-input" id="cvPitch" inputmode="decimal" placeholder="1.5" oninput="calcConv()">
           </div>
         </div>
@@ -1327,7 +1346,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
   </div>
 </div>
 
-<div id="snackbar"></div>
+<div id="snackbar" role="status" aria-live="polite"></div>
 <div id="measureOverlay" class="measure-overlay" aria-hidden="true">
   <div class="measure-head">
     <button class="btn btn-sm measure-back" onclick="closeMeasureMode()">← 戻る</button>
@@ -1337,7 +1356,7 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
-const APP_VERSION = '3.23.6';
+const APP_VERSION = '3.24.1';
 const FB_URL = 'https://milage-8fb82-default-rtdb.firebaseio.com';
 const VERSION_URL = 'https://001yukiapp.github.io/mileage/beta/version.json';
 
@@ -1379,10 +1398,47 @@ function normalizeState(){
   if(!state.groupCache)state.groupCache={};
   if(!state.fontSize)state.fontSize=14;
   if(state.viewAll===undefined)state.viewAll=false;
-  if(state.selectedCar>=state.cars.length)state.selectedCar=0;
+  if(!Number.isInteger(state.selectedCar)||state.selectedCar<0||state.selectedCar>=state.cars.length)state.selectedCar=0;
+}
+const STORE_KEY='milage_v1';
+let storedSnapshot=null,storageBlocked=false,unsaved=false;
+function localDay(d=new Date()){
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+function validRecords(data){
+  return Array.isArray(data?.cars)&&data.cars.length>0&&data.cars.every(c=>
+    c&&typeof c.name==='string'&&['settings','records','odomHistory','todos','tuningLog'].every(k=>
+      c[k]==null||(Array.isArray(c[k])&&c[k].every(x=>x&&typeof x==='object'))))
+    &&(data.groups==null||Array.isArray(data.groups));
+}
+function storageNotice(message){
+  let box=document.getElementById('storageNotice');
+  if(!box&&!message)return;
+  if(!box){
+    box=document.createElement('div');box.id='storageNotice';box.setAttribute('role','alert');
+    box.style.cssText='position:relative;flex-shrink:0;z-index:99999;background:#842029;color:white;font-size:14px;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 10px';
+    document.getElementById('app').prepend(box);
+  }
+  box.textContent=message;box.hidden=!message;
+  if(message&&!storageBlocked&&unsaved){
+    const retry=document.createElement('button');retry.textContent='保存を再試行';
+    const backup=document.createElement('button');backup.textContent='未保存分をファイルに退避';
+    backup.onclick=downloadBackup;box.append(backup);
+    retry.onclick=()=>{if(save())toast('保存しました');};box.append(retry);
+  }
 }
 function load(){
-  try{const s=localStorage.getItem('milage_v1');if(s)state=JSON.parse(s);}catch(e){}
+  try{
+    storedSnapshot=localStorage.getItem(STORE_KEY);
+    if(storedSnapshot!==null){
+      const data=JSON.parse(storedSnapshot);
+      if(!validRecords(data))throw Error('invalid');
+      state=data;
+    }
+  }catch(e){
+    storageBlocked=true;
+    storageNotice('記録を読み込めません。既存データの保護のため保存を停止しました。ブラウザの保存設定とバックアップを確認してください。');
+  }
   normalizeState();
   applyFontSize(state.fontSize);
   initSheets();
@@ -1397,7 +1453,22 @@ function load(){
   // オンライン復帰時に保留データを同期
   window.addEventListener('online', syncPendingUploads);
 }
-function save(){try{localStorage.setItem('milage_v1',JSON.stringify(state));}catch(e){}}
+function save(){
+  if(storageBlocked)return false;
+  try{
+    if(localStorage.getItem(STORE_KEY)!==storedSnapshot){
+      unsaved=true;
+      storageNotice('別の画面でデータが更新されました。変更は未保存です。エクスポートしてから再読み込みしてください。');
+      return false;
+    }
+    const next=JSON.stringify(state);
+    localStorage.setItem(STORE_KEY,next);
+    storedSnapshot=next;unsaved=false;storageNotice('');return true;
+  }catch(e){
+    unsaved=true;storageNotice('未保存です。画面を閉じずに空き容量や保存設定を確認してください。');return false;
+  }
+}
+window.addEventListener('beforeunload',e=>{if(unsaved){e.preventDefault();e.returnValue='';}});
 function getCar(){return state.cars[state.selectedCar];}
 
 // ---- フォントサイズ ----
@@ -1721,8 +1792,8 @@ function showPage(name){
   _updateAllTabState();
 }
 function setTodayDates(){
-  const today=new Date().toISOString().split('T')[0];
-  ['recDate','odoDate','stDate'].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=today;});
+  const today=localDay();
+  ['recDate','odoDate','stDate'].forEach(id=>{const el=document.getElementById(id);if(el&&(!el.value||el.value===el.dataset.autoDay)){el.value=today;el.dataset.autoDay=today;}});
 }
 
 function updateCommunitySection(){}
@@ -1799,7 +1870,7 @@ function calcDailyKm(car){
 }
 function getCurrentKm(car){
   if(!car.odomHistory.length)return null;
-  return[...car.odomHistory].sort((a,b)=>new Date(b.date)-new Date(a.date))[0].km;
+  return[...car.odomHistory].sort((a,b)=>new Date(b.date)-new Date(a.date)||b.km-a.km)[0].km;
 }
 // 編集時の距離整合性: 過去(より古い日付)の最大km〜未来(より新しい日付)の最小km の範囲内か判定
 function odoEditRange(car,newDate,opts){
@@ -1811,8 +1882,8 @@ function odoEditRange(car,newDate,opts){
     if(ed<nd)lower=Math.max(lower,e.km);
     else if(ed>nd)upper=Math.min(upper,e.km);
   };
-  car.records.forEach(r=>{if(opts.excludeRecId!=null&&r.id===opts.excludeRecId)return;consider({date:r.date,km:r.odomAtChange||0});});
-  car.odomHistory.forEach(h=>{if(opts.excludeOdomDate!=null&&h.date===opts.excludeOdomDate)return;consider({date:h.date,km:h.km});});
+  car.records.forEach(r=>{if(opts.excludeRecId!=null&&(r.id===opts.excludeRecId||r.parentId===opts.excludeRecId))return;consider({date:r.date,km:r.odomAtChange||0});});
+  car.odomHistory.forEach(h=>{if(opts.excludeOdomDate!=null&&h.date===opts.excludeOdomDate)return;if(opts.old&&h.date===opts.old.date&&h.km===opts.old.odomAtChange)return;consider({date:h.date,km:h.km});});
   return{lower,upper};
 }
 // オイルフィルターの状態（mode: set / interval2, since: 最後のフィルター交換以降のオイル交換回数）
@@ -2063,28 +2134,29 @@ function setOilFilterMode(mode){
 }
 function saveRecord(){
   const part=document.getElementById('partType').value;
-  const odo=parseInt(document.getElementById('recOdo').value);
+  const odo=Number(document.getElementById('recOdo').value||NaN);
   const date=document.getElementById('recDate').value;
   const intervalVal=document.getElementById('recInterval').value;
   const intervalDaysVal=document.getElementById('recIntervalDays').value;
-  const intervalDays=intervalDaysVal!==''?parseInt(intervalDaysVal):null;
+  const intervalDays=intervalDaysVal!==''?Number(intervalDaysVal):null;
   const note=document.getElementById('recNote').value.trim();
   const otherName=document.getElementById('otherName').value.trim();
-  if(!odo||!date){toast('走行距離と日付を入力してください');return;}
+  if(!Number.isSafeInteger(odo)||odo<0||!date){toast('走行距離は0以上の整数で、日付と一緒に入力してください');return;}
+  if([intervalVal,intervalDaysVal].some(v=>v!==''&&(!Number.isSafeInteger(+v)||+v<=0))){toast('交換間隔は正の整数で入力してください');return;}
+  if(part==='other'&&!otherName){toast('部品名を入力してください');return;}
 
   const car=getCar();
   // 初回オイル交換でフィルター運用が未設定なら設定モーダルを表示してから続行
   if(part==='oil'&&!car.oilFilterMode){_pendingOilSave=true;document.getElementById('oilModeModal').classList.add('show');return;}
   let oilFilter=part==='oil'&&document.getElementById('oilFilterCheck').checked;
   if(part==='oil'&&car.oilFilterMode==='set')oilFilter=true;
-  // 走行距離は戻らない → 過去の最大距離より短い登録は不可
-  const maxOdo=Math.max(0,...car.odomHistory.map(h=>h.km),...car.records.map(r=>r.odomAtChange||0));
-  if(odo<maxOdo){toast(`過去の記録（${maxOdo.toLocaleString()}km）より短い距離は登録できません`);return;}
-  let interval=parseInt(intervalVal);
+  const {lower,upper}=odoEditRange(car,date);
+  if(odo<lower||odo>upper){toast('前後の日付の走行距離と一致しません（'+lower+'〜'+(isFinite(upper)?upper:'')+'km）');return;}
+  let interval=intervalVal===''?NaN:Number(intervalVal);
   
   if(isNaN(interval)){
     // 同じ部品の前回交換記録を検索
-    const sameParts=car.records.filter(r=>r.part===part&&(part!=='other'||r.otherName===otherName));
+    const sameParts=car.records.filter(r=>r.date<=date&&r.odomAtChange<=odo&&r.part===part&&(part!=='other'||r.otherName===otherName));
     if(sameParts.length>0){
       sameParts.sort((a,b)=>b.odomAtChange-a.odomAtChange);
       const lastRecord=sameParts[0];
@@ -2126,16 +2198,14 @@ function dismissOdomHint(e){
   save();renderDashboard();
 }
 function saveOdometer(){
-  const km=parseInt(document.getElementById('odoKm').value);
+  const km=Number(document.getElementById('odoKm').value||NaN);
   const date=document.getElementById('odoDate').value;
-  if(!km||!date){toast('走行距離と日付を入力してください');return;}
-  const car=getCar();
-  const ex=car.odomHistory.find(h=>h.date===date);
-  const currentKm=getCurrentKm(car);
-  if(!ex&&currentKm!==null&&km<currentKm){
-    toast(`⚠️ 走行距離が減っています（最新: ${currentKm.toLocaleString()}km）`);
-    return;
-  }
+  if(!Number.isSafeInteger(km)||km<0||!date){toast('走行距離は0以上の整数で、日付と一緒に入力してください');return;}
+  const car=getCar(),{lower,upper}=odoEditRange(car,date);
+  const min=car.records.reduce((m,r)=>r.date===date?Math.max(m,r.odomAtChange||0):m,lower);
+  if(km<min||km>upper){toast('この日の登録範囲は'+min+'〜'+(isFinite(upper)?upper:'')+'kmです');return;}
+  const ex=car.odomHistory.filter(h=>h.date===date).sort((a,b)=>b.km-a.km)[0];
+  if(ex&&km<ex.km){toast('距離を減らす場合は履歴から訂正してください');return;}
   if(ex)ex.km=km;else car.odomHistory.push({km,date});
   save();toast('更新しました ✓');
   document.getElementById('odoKm').value='';
@@ -2243,7 +2313,7 @@ function setTuningLogScope(all){
   state.tuningLogAll=!!all;save();renderTuningLog();
 }
 function openTuningLog(id){
-  const today=new Date().toISOString().split('T')[0];
+  const today=localDay();
   let log=null;
   _tlCarIdx=state.selectedCar;
   if(id){
@@ -2364,12 +2434,12 @@ function updateOdomChart(){
   const existMsg=wrap.querySelector('.chart-msg');
   if(existMsg)existMsg.remove();
   canvas.style.display='';
-  if(sorted.length<2){
+  if(sorted.length<2||typeof Chart==='undefined'){
     canvas.style.display='none';
     const msg=document.createElement('div');
     msg.className='chart-msg';
     msg.style.cssText='text-align:center;color:var(--text3);font-size:12px;padding:32px 0';
-    msg.textContent='記録が2件以上になるとグラフが表示されます';
+    msg.textContent=sorted.length>=2?'グラフを読み込めません。記録は履歴で確認できます。':'記録が2件以上になるとグラフが表示されます';
     wrap.appendChild(msg);
     return;
   }
@@ -2653,18 +2723,23 @@ function saveEditRecord(){
   const car=!isNaN(ci)?state.cars[ci]:getCar();
   const r=car.records.find(x=>x.id===id);
   if(!r)return;
-  const odo=parseInt(document.getElementById('editRecOdo').value);
+  const odo=Number(document.getElementById('editRecOdo').value||NaN);
   const date=document.getElementById('editRecDate').value;
-  if(!odo||!date){toast('走行距離と日付を入力してください');return;}
+  if(!Number.isSafeInteger(odo)||odo<0||!date){toast('走行距離は0以上の整数で、日付と一緒に入力してください');return;}
+  if(document.getElementById('editPartType').value==='other'&&!document.getElementById('editOtherName').value.trim()){toast('部品名を入力してください');return;}
   // 距離整合性: 前後の履歴の範囲内のみ許可
-  const {lower,upper}=odoEditRange(car,date,{excludeRecId:r.id});
+  const {lower,upper}=odoEditRange(car,date,{excludeRecId:r.id,old:r});
   if(odo<lower){toast(`これより前の記録（${lower.toLocaleString()}km）より小さくできません`);return;}
   if(odo>upper){toast(`これより後の記録（${upper.toLocaleString()}km）より大きくできません`);return;}
   const oldOdo=r.odomAtChange,oldDate=r.date;
   const intVal=document.getElementById('editRecInterval').value;
-  const interval=intVal!==''?parseInt(intVal):null;
+  const interval=intVal!==''?Number(intVal):null;
   const intDaysVal=document.getElementById('editRecIntervalDays').value;
-  const intervalDays=intDaysVal!==''?parseInt(intDaysVal):null;
+  if([intVal,intDaysVal].some(v=>v!==''&&(!Number.isSafeInteger(+v)||+v<=0))){toast('交換間隔は正の整数で入力してください');return;}
+  const intervalDays=intDaysVal!==''?Number(intDaysVal):null;
+  if(r.part==='oil'&&document.getElementById('editPartType').value!=='oil'){
+    car.records.forEach(x=>{if(x.parentId===r.id)delete x.parentId;});
+  }
   r.part=document.getElementById('editPartType').value;
   r.otherName=r.part==='other'?document.getElementById('editOtherName').value.trim():'';
   r.odomAtChange=odo;r.date=date;
@@ -2820,7 +2895,7 @@ function openReview(id,carIdx){
   document.getElementById('reviewCarIdx').value=carIdx!==undefined?carIdx:state.selectedCar;
   document.getElementById('reviewGenre').value=s.genre||'';
   document.getElementById('reviewCourse').value=s.course||'';
-  document.getElementById('reviewDate').value=s.reviewDate||new Date().toISOString().split('T')[0];
+  document.getElementById('reviewDate').value=s.reviewDate||localDay();
   document.getElementById('reviewTemp').value=s.temp??'';
   document.getElementById('reviewSurface').value=s.surface||'dry';
   document.getElementById('reviewEval').value=s.eval||3;
@@ -3372,14 +3447,14 @@ function _recOpenSendModal(data,summary){
       <div style="font-size:13px;color:var(--text3);text-align:center;margin-bottom:8px">記録完了：${data.durationSec}秒・${summary}・${sizeKB}KB</div>
       <div style="font-size:22px;font-weight:800;color:var(--text);text-align:center;margin-bottom:14px">この情報で合ってますか？</div>
       <div class="form-group" style="margin-bottom:10px">
-        <label class="form-label">車両</label>
+        <label class="form-label" for="recCarSelect">車両</label>
         <select id="recCarSelect" class="form-input">
           ${carOptions}
           <option value="__other__"${useOther?' selected':''}>その他（手入力）</option>
         </select>
       </div>
       <div class="form-group" id="recCarNameBox" style="display:${useOther?'block':'none'};margin-bottom:10px">
-        <label class="form-label">車名（その他）</label>
+        <label class="form-label" for="recCarName">車名（その他）</label>
         <input id="recCarName" class="form-input" value="${_recEsc(c.name||'')}" placeholder="例：S2000">
       </div>
       <div class="two-col" style="margin-bottom:10px">
@@ -3400,7 +3475,7 @@ function _recOpenSendModal(data,summary){
       </div>
       <div id="recEstMsg" style="font-size:11px;color:#fbbf24;margin-top:6px;display:none">バネ下重量は未入力だったため車重から概算を入れています。分かる場合は実測値へ直してください。</div>
       <div class="form-group" style="margin-top:12px">
-        <label class="form-label">スマホ固定場所</label>
+        <label class="form-label" for="recMount">スマホ固定場所</label>
         <input id="recMount" class="form-input" value="${_recEsc(mountDefault)}" placeholder="例：センターコンソール付近">
       </div>
       ${isFreq?`
@@ -3543,7 +3618,7 @@ function openMeasureMode(mode){
   const ov=document.getElementById('measureOverlay');
   if(!panel||!body||!ov)return false;
   if(_measureMode===mode)return true;
-  closeMeasureMode();
+  if(closeMeasureMode()===false)return false;
   _measurePlaceholder=document.createElement('div');
   _measurePlaceholder.className='measure-panel-placeholder';
   panel.parentNode.insertBefore(_measurePlaceholder,panel);
@@ -3556,6 +3631,13 @@ function openMeasureMode(mode){
 }
 function closeMeasureMode(){
   const ov=document.getElementById('measureOverlay');
+  if(_measureMode==='limit')limitAttempt++;
+  if(_measureMode==='limit'&&_lrActive){_lrFinish();return false;}
+  if(_measureMode==='freq'&&_fmActive){
+    if(!confirm('計測を中止して戻りますか？'))return false;
+    stopFreqMeasure();
+  }
+  if(_measureMode==='g'&&_gmActive)stopGMeter();
   if(_measurePanel&&_measurePlaceholder&&_measurePlaceholder.parentNode){
     _measurePlaceholder.parentNode.insertBefore(_measurePanel,_measurePlaceholder);
     _measurePlaceholder.remove();
@@ -3563,9 +3645,9 @@ function closeMeasureMode(){
   _measureMode=null;_measurePanel=null;_measurePlaceholder=null;
   if(ov){ov.classList.remove('show');ov.setAttribute('aria-hidden','true');}
 }
-function startLimitRunScreen(){openMeasureMode('limit');startLimitRun();}
-function startFreqMeasureScreen(){openMeasureMode('freq');startFreqMeasure();}
-function startGMeterScreen(){openMeasureMode('g');startGMeter();}
+function startLimitRunScreen(){if(openMeasureMode('limit'))startLimitRun();}
+function startFreqMeasureScreen(){if(openMeasureMode('freq'))startFreqMeasure();}
+function startGMeterScreen(){if(openMeasureMode('g'))startGMeter();}
 // 動作センサーの許可を取り、granted で cb を呼ぶ（記録開始→承認→（呼び出し側で条件モーダル）の順）
 function _ensureMotionPerm(cb,onDeny){
   const deny=onDeny||(()=>toast('センサーへのアクセスが拒否されました'));
@@ -3651,7 +3733,7 @@ function stopLimitRunCollect(){
     recordedAt:new Date().toISOString(),durationSec:+(durMs/1000).toFixed(1),sampleRateHz:+fs.toFixed(1),
     sampleCount:log.length,
     note:'t=ms。ax/ay/az=生加速度(m/s²)、rx/ry/rz=角速度alpha/beta/gamma(deg/s)、sp=GPS速度(m/s)、la/lo=位置。events=アプリ検出イベント(yaw=under/over・bounce=減衰過多/不足)。track=GPS軌跡。series=Gサークル用の縦横G時系列。',
-    events,track,series,samples:log
+    events,track,series,startTs:_lrRecT0,maxHorizontalG:_lrMaxG,samples:log
   };
   _recShare('lcStatus',data,`${log.length.toLocaleString()}サンプル・イベント${events.length}件・最大G ${_lrMaxG.toFixed(2)}`);
 }
@@ -3670,6 +3752,7 @@ const FM_PROM_MIN=0.15;                    // 有効な共振と認めるピー�
 const FM_BAND_TH=0.08;     // 走行検知のバンドパスRMS閾値(m/s²)
 const FM_CONFIRM_S=5;      // 走行開始の確認時間(秒)
 const FM_DROP_S=15;        // 走行検知のドロップアウト許容時間(秒)
+const FM_STEP_S=2;
 const FM_SEG_S=10;         // 解析セグメント長(秒)
 const FM_TARGET_S=60;      // 有効データの累積目標(秒)
 const FM_MIN_S=30;         // タイムアウト時、これだけ集まっていれば解析する(秒)
@@ -3723,12 +3806,17 @@ function _fmGrid(){
   return g;
 }
 // 1セグメント(10秒)を解析しPSD配列を返す。品質不良なら null（棄却）
+function _fmCovered(list,start){
+  const prev=list[list.length-1];
+  return prev?Math.min(FM_SEG_S,Math.floor((start-prev.start)/1000)):FM_SEG_S;
+}
 function _fmSegPsd(seg){
   const n=seg.length;
   if(n<FM_SEG_S*15)return null; // サンプリング15Hz未満は不採用
   const dur=(seg[n-1].t-seg[0].t)/1000;
   if(dur<FM_SEG_S*0.8)return null;
-  const fs=n/dur;
+  if(seg.some((p,i)=>i&&p.t-seg[i-1].t>200))return null;
+  const fs=(n-1)/dur;
   const v=_fmVertical(seg);
   // 線形トレンド除去（加減速・勾配変化のドリフトを除去）
   let sx=0,sy=0,sxx=0,sxy=0;
@@ -3825,19 +3913,17 @@ function _fmStartMeasuring(){
     }
     _fmStatus('📊 測定中…',`有効データ ${_fmValidS}/${FM_TARGET_S}秒`);
     if(_fmSeg.length&&(_fmSeg[_fmSeg.length-1].t-_fmSeg[0].t)>=FM_SEG_S*1000){
-      const r=_fmSegPsd(_fmSeg);
+      const t0=_fmSeg[0].t;
+      const r=_fmSegPsd(_fmSeg.filter(p=>p.t<t0+FM_SEG_S*1000));
+      _fmSeg=_fmSeg.filter(p=>p.t>=t0+FM_STEP_S*1000);
       if(r){
-        // Welch法: 後半5秒を残して50%オーバーラップで次セグメントへ
-        const half=_fmSeg[0].t+FM_SEG_S*500;
-        _fmSeg=_fmSeg.filter(d=>d.t>=half);
         if(!_fmPsdSum)_fmPsdSum=r.psd.slice();
         else r.psd.forEach((p,i)=>_fmPsdSum[i]+=p);
-        _fmValidS+=(_fmSegCount?FM_SEG_S/2:FM_SEG_S);
+        _fmValidS+=_fmCovered(_fmSegList,t0);
         _fmSegCount++;_fmFsSum+=r.fs;
-        _fmSegList.push({psd:r.psd,speed:_fmSpeed}); // 速度タグ付きで保持（速度不変ピーク選択用）
+        _fmSegList.push({start:t0,psd:r.psd,speed:_fmSpeed}); // 速度タグ付きで保持（速度不変ピーク選択用）
         if(_fmValidS>=FM_TARGET_S)stopFreqMeasure(true);
-      }else{
-        _fmSeg=[]; // 品質不良セグメントは丸ごと捨てる
+
       }
     }
   },500);
@@ -3862,7 +3948,7 @@ function stopFreqMeasure(completed,reason){
   if(completed){_analyzeFreq(false);}
   else if(el){el.innerHTML='<div style="color:var(--text3);font-size:13px;padding:8px">計測を中止しました。</div>';}
 }
-let _fmLastFreq=0,_fmLastZeta=null;
+let _fmLastFreq=0,_fmLastZeta=null,_fmReview=false;
 // ±0.15Hzの周波数平滑化（ノイズスパイク除去）
 function _fmSmooth(arr){return arr.map((_,i)=>{let s=0,c=0;for(let j=Math.max(0,i-3);j<=Math.min(arr.length-1,i+3);j++){s+=arr[j];c++;}return s/c;});}
 function _fmPeakBounds(freqs){
@@ -3928,12 +4014,14 @@ function _fmInvarianceScoreFromSegments(freqs,segs){
     const bi=FM_SPEED_BANDS.findIndex(b=>seg.speed>=b[0]&&seg.speed<b[1]);
     if(bi<0)continue;
     const b=bins[bi];
+    if(b.first==null)b.first=seg.start;
+    b.last=seg.start;
     if(!b.sum)b.sum=seg.psd.slice();else seg.psd.forEach((p,i)=>b.sum[i]+=p);
     b.cnt++;
   }
   const bands=[];
   for(const b of bins){
-    if(!b.sum||b.cnt<2)continue;
+    if(!b.sum||b.cnt<2||b.last-b.first<FM_SEG_S*1000)continue;
     const sm=_fmSmooth(b.sum.map(p=>p/b.cnt));
     let mx=0;freqs.forEach((f,i)=>{if(f>=FM_PEAK_LO&&f<=FM_PEAK_HI&&sm[i]>mx)mx=sm[i];});
     if(mx<=0)continue;
@@ -3986,8 +4074,8 @@ function _analyzeFreq(partial){
   _fmLastZeta=_zeta;
   // 測定方法ノート（速度不変が効いたか／設置の注意）
   const _methodNote=inv
-    ?`<div style="font-size:10px;color:var(--text3);margin-top:4px">速度不変ピーク法：${inv.bandCount}つの速度帯で共通しやすい、実スペクトル上の山を採用。計算値は参考と信頼度にのみ使用。</div>`
-    :`<div style="font-size:10px;color:#fbbf24;margin-top:4px">⚠️ 速度の幅が足りず、生スペクトルの局所ピークを採用。いろんな速度（30〜70km/h）で走ると精度が上がります。計算値は参考と信頼度にのみ使用。</div>`;
+    ?`<div style="font-size:10px;color:var(--text3);margin-top:4px">速度不変ピーク法：${inv.bandCount}つの速度帯で共通しやすい、実スペクトル上の山を採用。計算値は候補の順位と信頼度に使用。</div>`
+    :`<div style="font-size:10px;color:#fbbf24;margin-top:4px">⚠️ 速度の幅が足りず、生スペクトルの局所ピークを採用。いろんな速度（30〜70km/h）で走ると精度が上がります。計算値は候補の順位と信頼度に使用。</div>`;
   const _calcDiffForWarn=_fc?Math.abs(freq-_fc):null;
   const _mountNote=(freq>3.0||(_calcDiffForWarn!=null&&_calcDiffForWarn>0.4))?`<div style="font-size:10px;color:#fbbf24;margin-top:2px">⚠️ 実測ピークと計算値の差が大きい/高めの値です。スマホがサスから遠い（コンソール・ダッシュボード等）とエンジン/ボディ構造の振動を拾います。前後軸付近の硬い場所に動かないよう固定してください。</div>`:'';
   const _weakPeakNote=(_prom<FM_PROM_MIN)?`<div style="font-size:10px;color:#fbbf24;margin-top:2px">⚠️ 山の立ち上がりが弱いため、値は参考扱いです。縦線は補正値ではなく、実スペクトル上の山に合わせています。</div>`:'';
@@ -3995,7 +4083,7 @@ function _analyzeFreq(partial){
   let _conf=55;
   const _confReasons=[];
   if(inv){_conf+=18;_confReasons.push(`速度帯${inv.bandCount}`);if(inv.bandCount>=3)_conf+=8;}else{_conf-=10;_confReasons.push('速度幅不足');}
-  if(_fmSegCount>=8){_conf+=8;_confReasons.push(`区間${_fmSegCount}`);}else _conf-=4;
+  if(_fmValidS>=FM_TARGET_S){_conf+=8;_confReasons.push(`有効${_fmValidS}秒`);}else _conf-=4;
   if(_prom>=0.35){_conf+=10;_confReasons.push('山が明確');}else if(_prom<0.22){_conf-=10;_confReasons.push('山が弱い');}
   if(_fc){
     const diff=Math.abs(freq-_fc);
@@ -4006,6 +4094,7 @@ function _analyzeFreq(partial){
   }else{_conf-=5;_confReasons.push('車両情報不足');}
   if(freq>3.0){_conf-=18;_confReasons.push('高域注意');}
   _conf=Math.max(5,Math.min(95,Math.round(_conf)));
+  _fmReview=_conf<55||_prom<FM_PROM_MIN||freq>3||_calcDiffForWarn>0.4;
   const _confColor=_conf>=75?'#34d399':_conf>=55?'#fbbf24':'#f87171';
   const _confLabel=_conf>=75?'高め':_conf>=55?'中くらい':'低め';
   const _confNote=`<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);font-size:11px;color:var(--text2)">信頼度 <b style="color:${_confColor}">${_confLabel}（${_conf}/100）</b><div style="font-size:10px;color:var(--text3);margin-top:2px">${_confReasons.join(' / ')}</div></div>`;
@@ -4122,6 +4211,7 @@ function _fmRenderChart(freqs,spec,peakF,peakV,second,calcF){
 }
 function applyMeasuredFreq(target){
   if(!_fmLastFreq){toast('先に計測してください');return;}
+  if((_fmReview||target!==_fmAxle)&&!confirm('参考値または測定軸と異なる値です。目標値と実測欄に反映しますか？'))return;
   const v=_fmLastFreq.toFixed(2);
   // 逆算用の目標値 と セッティング記録用の実測欄 の両方に反映
   document.getElementById(target==='F'?'targetFreqF':'targetFreqR').value=v;
@@ -4137,6 +4227,10 @@ let _gmActive=false,_gmWakeLock=null,_gmRaf=null,_gmFrame=0;
 let _gmGrav={x:0,y:0,z:9.81},_gmGravInit=false;
 let _gmLong=0,_gmLat=0,_gmTrail=[],_gmTrailHold=true;
 let _gmPeaks={acc:0,brk:0,left:0,right:0,total:0,totalLong:0,totalLat:0};
+function sampleAlpha(base,ms){
+  return 1-Math.pow(1-base,Math.min(100,Math.max(1,ms))*0.06);
+}
+let _gmPrev=null,_lrPrev=null;
 let _gmCalCount=-1,_gmCalBuf=[],_gmU={x:0,y:1}; // ゼロ点校正と「画面上方向」（縦横対応）
 const GM_BASE_RANGE=1.0; // 表示レンジ(G)。ピークに応じて自動拡大
 let _gmRange=GM_BASE_RANGE;
@@ -4181,7 +4275,7 @@ function _gmSyncTrailButton(){
 function calibrateGMeter(silent){
   if(!_gmActive){toast('先にGサークルを開始してください');return;}
   _gmU=_gmOrientU();
-  _gmCalBuf=[];_gmCalCount=0;
+  _gmCalBuf=[];_gmCalCount=0;_gmPrev=null;
   if(silent!==true)toast('ゼロ点校正中… 1秒そのまま静止');
 }
 function startGMeter(skipCond){
@@ -4230,8 +4324,10 @@ function _gmHandler(e){
   const x=a.x||0,y=a.y||0,z=a.z||0;
   // ゼロ点校正中: 約1秒分を平均して重力（取付姿勢）を確定。揺れが大きければ棄却
   if(_gmCalCount>=0){
-    _gmCalBuf.push({x,y,z});_gmCalCount++;
-    if(_gmCalCount>=60){
+    const t=Date.now();
+    if(_gmCalBuf.length&&t-_gmCalBuf[_gmCalBuf.length-1].t>200){_gmCalBuf=[];_gmCalCount=0;}
+    _gmCalBuf.push({x,y,z,t});_gmCalCount++;
+    if(_gmCalCount>=10&&t-_gmCalBuf[0].t>=1000){
       const n=_gmCalBuf.length;
       let mx=0,my=0,mz=0;
       _gmCalBuf.forEach(s=>{mx+=s.x;my+=s.y;mz+=s.z;});
@@ -4240,13 +4336,14 @@ function _gmHandler(e){
       _gmCalBuf.forEach(s=>{dev+=(s.x-mx)*(s.x-mx)+(s.y-my)*(s.y-my)+(s.z-mz)*(s.z-mz);});
       dev=Math.sqrt(dev/n);
       _gmCalCount=-1;_gmCalBuf=[];
-      if(dev>0.8&&_gmGravInit){
+      if(dev>0.8||Math.abs(Math.hypot(mx,my,mz)-9.80665)>1){
+        if(!_gmGravInit)_gmCalCount=0;
         toast('⚠️ 振動が大きく校正できません。停車中にやり直してください');
       }else{
         _gmGrav={x:mx,y:my,z:mz};_gmGravInit=true;
         _gmLong=0;_gmLat=0;_gmTrail=[];
         _gmComputeAtt();
-        toast(dev>0.8?'ゼロ点校正完了（振動大・停車中の再校正を推奨）':'ゼロ点校正完了 ✓');
+        resetGPeaks(true);toast('ゼロ点校正完了 ✓');
       }
     }
     return;
@@ -4255,7 +4352,9 @@ function _gmHandler(e){
   if(!_gmGravInit){_gmGrav={x,y,z};_gmGravInit=true;}
   // 旋回・加減速中（動的Gが大きい間）は重力更新をほぼ凍結し、持続Gが重力に吸われるのを防ぐ
   const ddx=x-_gmGrav.x,ddy=y-_gmGrav.y,ddz=z-_gmGrav.z;
-  const al=Math.hypot(ddx,ddy,ddz)<0.6?0.02:0.0002;
+  const now=Date.now(),dt=_gmPrev==null?1000/60:now-_gmPrev;_gmPrev=now;
+  if(dt>250){_gmLong=0;_gmLat=0;}
+  const al=sampleAlpha(Math.hypot(ddx,ddy,ddz)<0.6?0.02:0.0002,dt);
   _gmGrav.x+=(x-_gmGrav.x)*al;_gmGrav.y+=(y-_gmGrav.y)*al;_gmGrav.z+=(z-_gmGrav.z)*al;
   const gm=Math.hypot(_gmGrav.x,_gmGrav.y,_gmGrav.z)||9.81;
   const gx=_gmGrav.x/gm,gy=_gmGrav.y/gm,gz=_gmGrav.z/gm;
@@ -4277,8 +4376,9 @@ function _gmHandler(e){
   const lon=(dx*fx+dy*fy+dz*fz)/G; // ＋加速 / −減速
   const lat=(dx*lx+dy*ly+dz*lz)/G; // ＋右旋回 / −左旋回（表示は左旋回で玉が右へ動く）
   // 表示用に平滑化（路面の単発振動を削り、持続Gのみ残す）
-  _gmLong+=(lon-_gmLong)*GM_SMOOTH;
-  _gmLat+=(lat-_gmLat)*GM_SMOOTH;
+  const smooth=sampleAlpha(GM_SMOOTH,dt);
+  _gmLong+=(lon-_gmLong)*smooth;
+  _gmLat+=(lat-_gmLat)*smooth;
   const total=Math.hypot(_gmLong,_gmLat);
   if(_gmRecord){
     _gmRecLog.push({t:Date.now()-_gmRecT0,x:+x.toFixed(4),y:+y.toFixed(4),z:+z.toFixed(4),
@@ -4292,6 +4392,7 @@ function _gmHandler(e){
   if(total>_gmPeaks.total){_gmPeaks.total=total;_gmPeaks.totalLong=_gmLong;_gmPeaks.totalLat=_gmLat;}
   while(_gmRange<2.5&&_gmPeaks.total>_gmRange*0.92)_gmRange+=0.5;
   _gmTrail.push({lon:_gmLong,lat:_gmLat});
+  if(_gmTrailHold&&_gmTrail.length>24000)_gmTrail=_gmTrail.filter((_,i)=>i%2===0);
   if(!_gmTrailHold&&_gmTrail.length>90)_gmTrail.splice(0,30);
 }
 function _gmDraw(){
@@ -4607,7 +4708,7 @@ function _ymFinish(){
   if(best){
     const label=best.sym==='under'?'アンダー':'オーバー';
     const col=best.sym==='under'?'#60a5fa':'#f87171';
-    _yawSel.s=best.sym;_yawSel.p=best.ph;_yawSave();_yawSyncSeg();renderYawAdvice();
+
     html+=`<div style="font-size:12px;color:var(--text2);margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)">最も強い傾向「<b style="color:${col}">${pn[best.ph]}・${label}</b>」（${best.c}回）を選択にセットしました。↓の対策をご確認ください。</div>`;
   }else{
     html+=`<div style="font-size:12px;color:var(--text2);margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)">アンダー・オーバーは検出されませんでした。<br><span style="color:var(--text3)">この判定は<b>限界付近（タイヤが滑り出すくらい）</b>でのみ反応します。もっと攻めて走ると検出できます。</span></div>`;
@@ -4622,14 +4723,14 @@ let _lrActive=false,_lrWake=null,_lrGeo=null,_lrTimer=null;
 let _lrGrav={x:0,y:0,z:9.81},_lrGravInit=false,_lrU={x:0,y:1};
 let _lrSpeed=null,_lrAcc=null,_lrLastPos=null;
 let _lrStartTs=0,_lrEvents=[],_lrTrack=[],_lrSeries=[],_lrStreak=null,_lrMaxG=0,_lrCount=0;
-const LR_EVENT=10; // 連続サンプルでイベント確定。サーキット良路では旧値だと弱い揺れを拾いすぎるため厳しめ
+const LR_EVENT=150; // ms継続でイベント確定。サーキット良路では旧値だと弱い揺れを拾いすぎるため厳しめ
 const LR_LATMIN=0.25,LR_UNDER_RATIO=0.72,LR_OVER_RATIO=1.35;
 // ばたつき検知（縦加速度の低周波リング=減衰不足 / 高周波チャタ=減衰過多）。閾値は実走で要調整
 let _lrVertLP=0,_lrLowE=0,_lrHighE=0,_lrBounceStreak=null,_lrBounceCool=0;
 // 縦G実効値(RMS)の閾値。RMSはサイン波振幅の約0.6倍に出る点を考慮。合成データ検証で調整(2026-06-14)
 const LR_BOUNCE_TH_LOW=0.25;  // 減衰不足(低周波リング)。良路サーキットの誤検出を避けるため保守的
 const LR_BOUNCE_TH_HIGH=0.45; // 減衰過多/縁石チャタ。エンジン/駆動系振動の誤検出を避ける
-const LR_BOUNCE_HOLD=10;      // 連続サンプルで確定（単発バンプを除外）
+const LR_BOUNCE_HOLD=150;      // ms継続で確定（単発バンプを除外）
 const LR_BOUNCE_COOL=2200;   // 同種イベントの最小間隔(ms)・二重計上防止
 const _LR_PN={entry:'進入',mid:'中立',exit:'立上り'};
 async function _lrWakeAcq(){try{if('wakeLock' in navigator)_lrWake=await navigator.wakeLock.request('screen');}catch(_){}}
@@ -4676,37 +4777,47 @@ function _lrGate(onPass){
     onPass();
   },900);
 }
+let limitAttempt=0;
 function startLimitRun(skipCond){
+  if(_lrActive)return;
+  const attempt=++limitAttempt;
   const go=()=>{
+    if(attempt!==limitAttempt||_lrActive)return;
     if(!navigator.geolocation){toast('この端末はGPSに対応していません');return;}
-    _lrActive=true;_lrGravInit=false;_lrSpeed=null;_lrLastPos=null;_lrAcc=null;
+    _lrActive=true;_lrPrev=null;_lrGravInit=false;_lrSpeed=null;_lrLastPos=null;_lrAcc=null;
     _lrStartTs=Date.now();_lrEvents=[];_lrTrack=[];_lrSeries=[];_lrStreak={ph:null,sym:null,c:0};_lrMaxG=0;_lrCount=0;
     _lrVertLP=0;_lrLowE=0;_lrHighE=0;_lrBounceStreak={kind:null,c:0};_lrBounceCool=0;
     _lrU=_gmOrientU();_lrWakeAcq();
     document.getElementById('limitRunBtn').style.display='none';
     document.getElementById('limitRunStopBtn').style.display='';
-    _lrSetResult('<div style="font-size:12px;color:var(--text3)">📡 計測中… コースを攻めて走ってください。アンダー/オーバー・最大Gを記録します。<br><span style="color:#fbbf24">運転中は画面を見ないで。走行後に結果を確認してください。</span></div>');
+    _lrSetResult('<div style="font-size:12px;color:var(--text3)">📡 計測中… アンダー/オーバー・最大Gを記録します。<br><span style="color:#fbbf24">運転中は画面を見ないで。走行後に結果を確認してください。</span></div>');
     window.addEventListener('devicemotion',_lrHandler);
     _lrGeo=navigator.geolocation.watchPosition(pos=>{
+      if(attempt!==limitAttempt||!_lrActive||(_lrLastPos&&pos.timestamp<=_lrLastPos.t))return;
+      _lrSpeed=null;
       _lrAcc=pos.coords.accuracy;
       if(typeof pos.coords.speed==='number'&&pos.coords.speed>=0){_lrSpeed=pos.coords.speed;}
       else if(_lrLastPos){
         const dt=(pos.timestamp-_lrLastPos.t)/1000;
-        if(dt>0)_lrSpeed=_haversine(_lrLastPos.lat,_lrLastPos.lon,pos.coords.latitude,pos.coords.longitude)/dt;
+        if(dt>0&&dt<=3)_lrSpeed=_haversine(_lrLastPos.lat,_lrLastPos.lon,pos.coords.latitude,pos.coords.longitude)/dt;
       }
       _lrLastPos={lat:pos.coords.latitude,lon:pos.coords.longitude,t:pos.timestamp};
-      if(_lrTrack.length<8000)_lrTrack.push({t:pos.timestamp,lat:pos.coords.latitude,lon:pos.coords.longitude,sp:_lrSpeed});
+      if(_lrTrack.length>=24000&&_lrTrack.length%1000===0){
+        _lrTrack=_lrTrack.filter((p,i,a)=>i%2===0||i===a.length-1||a[i+1].t-a[i-1].t>2500);
+      }
+      _lrTrack.push({t:pos.timestamp,acc:_lrAcc,lat:pos.coords.latitude,lon:pos.coords.longitude,sp:_lrSpeed});
     },err=>{toast('GPSが取得できません: '+err.message);},{enableHighAccuracy:true,maximumAge:0,timeout:10000});
     // ライブ表示はヨー検出ゲートと独立に更新（直進・低Gでも速度/経過が止まらないように）
     _lrTimer=setInterval(_lrLiveStatus,500);_lrLiveStatus();
   };
-  const gate=()=>_lrGate(go);
+  const gate=()=>{if(attempt===limitAttempt)_lrGate(go);};
   const denied=()=>toast('センサーへのアクセスが拒否されました');
   // skipCond=データ収集の走行モードから呼ばれた時（許可・条件モーダルは呼び出し側で済）
   if(skipCond){gate();return;}
   _ensureMotionPerm(()=>_condModal('限界走行実測',COND_TXT.limitRun,gate),denied);
 }
 function stopLimitRun(){
+  limitAttempt++;
   _lrActive=false;
   window.removeEventListener('devicemotion',_lrHandler);
   if(_lrGeo!=null){try{navigator.geolocation.clearWatch(_lrGeo);}catch(_){}_lrGeo=null;}
@@ -4719,6 +4830,9 @@ function _lrHandler(e){
   if(!_lrActive)return;
   const a=e.accelerationIncludingGravity;if(!a)return;
   const x=a.x||0,y=a.y||0,z=a.z||0;
+  const now=Date.now(),dt=_lrPrev==null?1000/60:now-_lrPrev;_lrPrev=now;
+  if(dt>200){_lrStreak={};_lrBounceStreak={};_lrLowE=_lrHighE=_lrVertLP=0;}
+  if(!_lrLastPos||now-_lrLastPos.t>3000)_lrSpeed=null;
   if(_lrRecord){
     const _rr=e.rotationRate||{};
     _lrRecLog.push({t:Date.now()-_lrRecT0,ax:+x.toFixed(4),ay:+y.toFixed(4),az:+z.toFixed(4),
@@ -4727,7 +4841,7 @@ function _lrHandler(e){
     if(_lrRecLog.length>=_dcCap){toast('上限到達で限界走行収集を停止');stopLimitRunCollect();return;}
   }
   if(!_lrGravInit){_lrGrav={x,y,z};_lrGravInit=true;return;}
-  const al=Math.hypot(x-_lrGrav.x,y-_lrGrav.y,z-_lrGrav.z)<0.6?0.02:0.0005;
+  const al=sampleAlpha(Math.hypot(x-_lrGrav.x,y-_lrGrav.y,z-_lrGrav.z)<0.6?0.02:0.0005,dt);
   _lrGrav.x+=(x-_lrGrav.x)*al;_lrGrav.y+=(y-_lrGrav.y)*al;_lrGrav.z+=(z-_lrGrav.z)*al;
   const gm=Math.hypot(_lrGrav.x,_lrGrav.y,_lrGrav.z)||9.81;
   const gx=_lrGrav.x/gm,gy=_lrGrav.y/gm,gz=_lrGrav.z/gm;
@@ -4736,10 +4850,10 @@ function _lrHandler(e){
   const vert=dot/9.80665; // 重力方向の動加速度＝バンプ/縦揺れ信号(G)
   dx-=dot*gx;dy-=dot*gy;dz-=dot*gz;
   // --- ばたつき検知：縦揺れを低周波(リング)/高周波(チャタ)に分けてエネルギー監視 ---
-  _lrVertLP+=(vert-_lrVertLP)*0.18;        // 低周波成分（おおむね数Hz以下）
+  _lrVertLP+=(vert-_lrVertLP)*sampleAlpha(0.18,dt);        // 低周波成分（おおむね数Hz以下）
   const vHigh=vert-_lrVertLP;               // 高周波成分
-  _lrLowE+=(_lrVertLP*_lrVertLP-_lrLowE)*0.08;
-  _lrHighE+=(vHigh*vHigh-_lrHighE)*0.08;
+  _lrLowE+=(_lrVertLP*_lrVertLP-_lrLowE)*sampleAlpha(0.08,dt);
+  _lrHighE+=(vHigh*vHigh-_lrHighE)*sampleAlpha(0.08,dt);
   const lowRMS=Math.sqrt(Math.max(0,_lrLowE)),highRMS=Math.sqrt(Math.max(0,_lrHighE));
   const Vb=_lrSpeed;
   if(Vb!=null&&Vb>=YM_VMIN){ // 走行中のみ（停車中のエンジン振動を除外）
@@ -4748,11 +4862,11 @@ function _lrHandler(e){
     else if(highRMS>=LR_BOUNCE_TH_HIGH&&highRMS>lowRMS*1.2)bk='bover'; // 高周波チャタ＝減衰過多（誤検出避けで閾値高め）
     if(bk&&_lrBounceStreak.kind===bk){
       _lrBounceStreak.c++;
-      if(_lrBounceStreak.c===LR_BOUNCE_HOLD&&Date.now()-_lrBounceCool>LR_BOUNCE_COOL){
-        _lrEvents.push({t:Date.now(),cat:'bounce',kind:bk,g:+Math.max(lowRMS,highRMS).toFixed(3),speed:Vb*3.6,la:_lrLastPos?_lrLastPos.lat:null,lo:_lrLastPos?_lrLastPos.lon:null});_lrBounceCool=Date.now();
+      if(!_lrBounceStreak.sent&&now-_lrBounceStreak.since>=LR_BOUNCE_HOLD&&Date.now()-_lrBounceCool>LR_BOUNCE_COOL){
+        _lrBounceStreak.sent=true;_lrEvents.push({t:Date.now(),cat:'bounce',kind:bk,g:+Math.max(lowRMS,highRMS).toFixed(3),speed:Vb*3.6,la:_lrLastPos?_lrLastPos.lat:null,lo:_lrLastPos?_lrLastPos.lon:null});_lrBounceCool=Date.now();
       }
-    }else{_lrBounceStreak={kind:bk,c:bk?1:0};}
-  }
+    }else{_lrBounceStreak={kind:bk,c:bk?1:0,since:now};}
+  }else _lrBounceStreak={};
   const ux=_lrU.x,uy=_lrU.y,ug=ux*gx+uy*gy;
   let fx=ux-ug*gx+gz*gx,fy=uy-ug*gy+gz*gy,fz=-ug*gz+gz*gz-1;
   const fmag=Math.hypot(fx,fy,fz);if(fmag<0.05)return;
@@ -4768,27 +4882,24 @@ function _lrHandler(e){
   const lastSer=_lrSeries[_lrSeries.length-1];
   if(!lastSer||nowTs-lastSer.t>=120){
     _lrSeries.push({t:nowTs,g:+tot.toFixed(3),lon:+lon.toFixed(3),lat:+lat.toFixed(3),speed:_lrSpeed!=null?+(_lrSpeed*3.6).toFixed(1):null});
-    if(_lrSeries.length>12000)_lrSeries.splice(0,1000);
+    if(_lrSeries.length>24000)_lrSeries=_lrSeries.filter((_,i)=>i%2===0);
   }
-  const rr=e.rotationRate;if(!rr)return;
-  const yawRate=((rr.beta||0)*gx+(rr.gamma||0)*gy+(rr.alpha||0)*gz)*Math.PI/180;
-  const V=_lrSpeed;
-  if(V==null||V<YM_VMIN)return;
-  if(_lrAcc!=null&&_lrAcc>YM_ACCMAX)return;
-  if(Math.abs(lat)<LR_LATMIN)return;
-  const rTh=(lat*G)/V;
-  if(Math.abs(rTh)<0.02)return;
-  const ratio=Math.abs(yawRate)/Math.abs(rTh);
-  if(!isFinite(ratio)||ratio>4)return;
+  const rr=e.rotationRate,V=_lrSpeed;
+  if(!rr||![rr.alpha,rr.beta,rr.gamma].every(Number.isFinite)||V==null||V<YM_VMIN||
+      (_lrAcc!=null&&_lrAcc>YM_ACCMAX)||Math.abs(lat)<LR_LATMIN){_lrStreak={};return;}
+  const yawRate=(rr.beta*gx+rr.gamma*gy+rr.alpha*gz)*Math.PI/180;
+  const rTh=(lat*G)/V,ratio=Math.abs(yawRate/rTh);
+  if(Math.abs(rTh)<0.02||!isFinite(ratio)||ratio>4){_lrStreak={};return;}
   _lrCount++;
-  // 局面と瞬間症状を判定。同症状がLR_EVENT連続したら1イベントとして時刻付きで記録
+  // 局面と瞬間症状を判定。同症状がLR_EVENTミリ秒連続したら1イベントとして時刻付きで記録
   const ph=lon<-0.1?'entry':lon>0.1?'exit':'mid';
   const inst=ratio<LR_UNDER_RATIO?'under':ratio>LR_OVER_RATIO?'over':null;
   if(inst&&_lrStreak.ph===ph&&_lrStreak.sym===inst){
     _lrStreak.c++;
-    if(_lrStreak.c===LR_EVENT)_lrEvents.push({t:Date.now(),cat:'yaw',kind:inst,ph,speed:V*3.6,g:Math.abs(lat),la:_lrLastPos?_lrLastPos.lat:null,lo:_lrLastPos?_lrLastPos.lon:null});
+    if(!_lrStreak.sent&&now-_lrStreak.since>=LR_EVENT){_lrStreak.sent=true;_lrEvents.push({t:Date.now(),cat:'yaw',kind:inst,ph,speed:V*3.6,g:Math.abs(lat),la:_lrLastPos?_lrLastPos.lat:null,lo:_lrLastPos?_lrLastPos.lon:null});
+    }
   }else{
-    _lrStreak={ph,sym:inst,c:inst?1:0};
+    _lrStreak={ph,sym:inst,c:inst?1:0,since:now};
   }
 }
 // ライブ表示（0.5秒ごと・検出ゲートと無関係に動く）
@@ -4844,7 +4955,7 @@ function _lrConfidenceHtml(corners,ev,maxG=_lrMaxG,acc=_lrAcc){
   score=Math.max(5,Math.min(95,Math.round(score)));
   const color=score>=75?'#34d399':score>=55?'#fbbf24':'#f87171';
   const label=score>=75?'高め':score>=55?'中くらい':'低め';
-  return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);font-size:11px;color:var(--text2)">限界走行 判定信頼度 <b style="color:${color}">${label}（${score}/100）</b><div style="font-size:10px;color:var(--text3);margin-top:2px">${reasons.join(' / ')}</div></div>`;
+  return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);font-size:11px;color:var(--text2)">舵角未計測のため旋回傾向は参考値です。<br>記録品質の目安 <b style="color:${color}">${label}（${score}/100）</b><div style="font-size:10px;color:var(--text3);margin-top:2px">${reasons.join(' / ')}</div></div>`;
 }
 function _lrBounceSummaryHtml(ev){
   const raw=ev.filter(e=>e.cat==='bounce');
@@ -4882,7 +4993,7 @@ function _lrFinish(){
     logHtml=ev.slice(-40).map(e=>{
       let label,col,mid,right;
       if(e.cat==='bounce'){
-        label=e.kind==='bunder'?'ばたつき(減衰不足)':'ばたつき(減衰過多)';
+        label=e.kind==='bunder'?'低周波の揺れ':'高周波の揺れ';
         col=e.kind==='bunder'?'#f87171':'#fbbf24';mid='';right=`${e.speed.toFixed(0)}km/h`;
       }else{
         label=e.kind==='under'?'アンダー':'オーバー';
@@ -4901,12 +5012,12 @@ function _lrFinish(){
     const d=(getCar()&&getCar().drive)||_yawSel.d||'FF';
     const label=best.sym==='under'?'アンダー':'オーバー';
     const col=best.sym==='under'?'#60a5fa':'#f87171';
-    _yawSel.s=best.sym;_yawSel.p=best.ph;_yawSave();_yawSyncSeg();renderYawAdvice();
-    summary+=`<div style="margin-top:8px;font-size:13px">本コースの主課題：<b style="color:${col}">${_LR_PN[best.ph]}・${label}</b>（${best.c}回で最多）</div>
-      <div style="font-size:11px;color:var(--text3);margin:4px 0 6px">お手軽度順の対策（🟢すぐ→🔴部品交換）。ヨー診断にも自動セット済み。</div>
+
+    summary+=`<div style="margin-top:8px;font-size:13px">最多の挙動候補：<b style="color:${col}">${_LR_PN[best.ph]}・${label}</b>（${best.c}回で最多）</div>
+      <div style="font-size:11px;color:var(--text3);margin:4px 0 6px">舵角未計測のため推定です。操作と走行状況を確認してください。</div>
       ${_lrAdviceHtml(best.sym,best.ph,d)}`;
   }else{
-    summary+='<div style="margin-top:8px;font-size:12px;color:var(--text2)">明確なアンダー/オーバー傾向は出ませんでした。もっと攻めると検出できます。</div>';
+    summary+='<div style="margin-top:8px;font-size:12px;color:var(--text2)">明確なアンダー/オーバー傾向は出ませんでした。センサーの固定とGPS受信状態をご確認ください。</div>';
   }
   const hasMap=_lrTrack.length>=10;
   const hasTimeline=_lrSeries.length>=2||ev.length>0;
@@ -4933,7 +5044,7 @@ function _lrFinish(){
     <canvas id="lrTimeline" style="width:100%;display:block;background:var(--bg2);border-radius:8px"></canvas>
     <input id="lrTimeSlider" type="range" min="0" max="${sliderMax}" value="${sliderMax}" step="1" oninput="_lrScrubTime()" style="width:100%;margin-top:8px">
     <div id="lrTimeLabel" style="font-size:11px;color:var(--text3);text-align:center;margin-top:2px"></div>
-    <div style="font-size:10px;color:var(--text3);margin-top:3px">青点=アンダー / 赤点=オーバー / オレンジ三角=ばたつき。縦の緑線が選択時刻です。</div>`:''}
+    <div style="font-size:10px;color:var(--text3);margin-top:3px">青点=アンダー候補 / 赤点=オーバー候補 / オレンジ三角=ばたつき。縦の緑線が選択時刻です。</div>`:''}
     <div style="font-weight:700;font-size:13px;margin:12px 0 2px">イベントログ（時系列${ev.length>40?'・直近40件':''}）</div>
     ${logHtml}
   </div>`);
@@ -4944,7 +5055,7 @@ function _lrTimelineBounds(){
   _lrTrack.forEach(p=>{if(p.t)times.push(p.t);});
   _lrSeries.forEach(p=>{if(p.t)times.push(p.t);});
   _lrEvents.forEach(e=>{if(e.t)times.push(e.t);});
-  const t0=_lrStartTs||Math.min(...times),t1=Math.max(...times,t0+1000);
+  const t0=_lrStartTs||times.reduce((a,b)=>Math.min(a,b)),t1=times.reduce((a,b)=>Math.max(a,b),t0+1000);
   return {t0,t1};
 }
 function _lrSliderTs(){
@@ -4962,32 +5073,69 @@ function _lrFmtLap(ms){
   return `${m}:${r.toFixed(2).padStart(5,'0')}`;
 }
 function _lrDetectLaps(track,startGate=null,finishGate=null){
-  const pts=(track||[]).filter(p=>p.lat!=null&&p.lon!=null&&p.t!=null).sort((a,b)=>a.t-b.t);
-  if(pts.length<20)return [];
-  const start=startGate||pts[0],finish=finishGate||start,end=pts[pts.length-1],dur=end.t-pts[0].t;
-  if(dur<45000)return [];
-  const separate=_haversine(start.lat,start.lon,finish.lat,finish.lon)>25;
-  const finishNear=_haversine(start.lat,start.lon,end.lat,end.lon);
-  const radius=Math.max(18,Math.min(35,(!separate&&finishNear<80)?finishNear/2+12:22));
-  const minLap=20000;
-  const laps=[];let lastCross=startGate?null:pts[0].t;
-  let wasNearStart=_haversine(start.lat,start.lon,pts[0].lat,pts[0].lon)<=radius;
-  let wasNearFinish=_haversine(finish.lat,finish.lon,pts[0].lat,pts[0].lon)<=radius;
-  for(let i=1;i<pts.length;i++){
-    const p=pts[i],nearStart=_haversine(start.lat,start.lon,p.lat,p.lon)<=radius,nearFinish=_haversine(finish.lat,finish.lon,p.lat,p.lon)<=radius;
-    if(separate){
-      if(nearStart&&!wasNearStart)lastCross=p.t;
-      if(lastCross&&nearFinish&&!wasNearFinish&&p.t-lastCross>=5000){
-        laps.push({n:laps.length+1,start:lastCross,end:p.t,ms:p.t-lastCross});
-        lastCross=null;
-      }
-    }else if(nearStart&&!wasNearStart&&lastCross&&p.t-lastCross>=minLap){
-      laps.push({n:laps.length+1,start:lastCross,end:p.t,ms:p.t-lastCross});
-      lastCross=p.t;
+  const pts=(track||[]).filter(p=>p&&[p.t,p.lat,p.lon].every(Number.isFinite)).sort((a,b)=>a.t-b.t);
+  if(pts.length<3)return [];
+  const start=startGate||pts[0],finish=finishGate||start;
+  const split=_haversine(start.lat,start.lon,finish.lat,finish.lon)>25;
+  // 選択位置の進行方向に直交する幅40mの計測線。逆走・長い通信断は除外。
+  function crossings(g){
+    const scale=111195*Math.cos(g.lat*Math.PI/180);
+    const xy=pts.map(p=>[(p.lon-g.lon)*scale,(p.lat-g.lat)*111195]);
+    let k=0;
+    const distance=i=>Number.isFinite(g.t)?Math.abs(pts[i].t-g.t):Math.hypot(...xy[i]);
+    for(let i=1;i<pts.length;i++)if(distance(i)<distance(k))k=i;
+    let l=k,r=k;
+    while(l>0&&Math.hypot(...xy[l])<5&&pts[k].t-pts[l-1].t<=3000)l--;
+    while(r<pts.length-1&&Math.hypot(...xy[r])<5&&pts[r+1].t-pts[k].t<=3000)r++;
+    if(l===r){l=Math.max(0,k-1);r=Math.min(pts.length-1,k+1);}
+    const dx=xy[r][0]-xy[l][0],dy=xy[r][1]-xy[l][1],len=Math.hypot(dx,dy);
+    if(len<2)return [];
+    const along=xy.map(([x,y])=>(x*dx+y*dy)/len),hits=[];
+    for(let i=1;i<pts.length;i++){
+      const a=along[i-1],b=along[i],dt=pts[i].t-pts[i-1].t;
+      if(pts[i].acc>35||pts[i-1].acc>35||dt<=0||dt>3000||a>1e-6||b< -1e-6||b-a<1e-5)continue;
+      const f=Math.max(0,Math.min(1,-a/(b-a)));
+      const [x,y]=xy[i-1].map((v,j)=>v+(xy[i][j]-v)*f);
+      const t=Math.round(pts[i-1].t+dt*f);
+      if(Math.hypot(x,y)<=20&&(!hits.length||t-hits[hits.length-1]>=3000))hits.push(t);
     }
-    wasNearStart=nearStart;wasNearFinish=nearFinish;
+    return hits;
   }
-  return laps.filter(l=>l.ms>=minLap);
+  const starts=crossings(start),ends=split?crossings(finish):starts,laps=[];
+  let j=0;
+  let lastEnd=-Infinity;
+  for(const [index,t] of starts.entries()){
+    if(t<lastEnd)continue;
+    while(j<ends.length&&ends[j]<t+(split?5000:20000))j++;
+    if(j===ends.length)break;
+    if(split&&ends[j]>=starts[index+1])continue;
+    const end=ends[j++];lastEnd=end;
+    laps.push({n:laps.length+1,start:t,end,ms:end-t});
+  }
+  // 停車中やピットでの収録開始時は、反復した同方向の通過点を探す。
+  // 手動指定は変更しない。候補数を制限し、短い往復運動は除外。
+  if(!startGate&&!finishGate&&!laps.length&&pts.length>=40){
+    let best=null;
+    const stride=Math.max(1,Math.ceil(pts.length/96));
+    for(let i=1;i<pts.length-1;i+=stride){
+      const p=pts[i],a=pts[i-1],b=pts[i+1];
+      const dt=(b.t-a.t)/1000;
+      if(dt<=0||dt>5||p.acc>35)continue;
+      const speed=_haversine(a.lat,a.lon,b.lat,b.lon)/dt;
+      if(speed<5||speed>110)continue;
+      const candidate=_lrDetectLaps(pts,p);
+      if(candidate.length<3||candidate.length<=(best?.length||0))continue;
+      const sorted=candidate.map(x=>x.ms).sort((x,y)=>x-y);
+      const median=sorted[Math.floor(sorted.length/2)];
+      if(sorted.filter(ms=>Math.abs(ms-median)<=median*0.2).length<3)continue;
+      const distant=pts.filter(q=>_haversine(p.lat,p.lon,q.lat,q.lon)>100);
+      if(candidate.filter(x=>distant.some(q=>q.t>x.start&&q.t<x.end)).length<3)continue;
+      best=candidate;
+      best.autoAt=Math.round((p.t-pts[0].t)/1000);
+    }
+    if(best)return best;
+  }
+  return laps;
 }
 function _lrLapHtml(laps,gate=null){
   if(!laps||!laps.length){
@@ -4996,7 +5144,7 @@ function _lrLapHtml(laps,gate=null){
   }
   const best=Math.min(...laps.map(l=>l.ms));
   const rows=laps.map(l=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid rgba(255,255,255,.05);font-size:12px"><span style="color:var(--text3)">Lap ${l.n}</span><b style="color:${l.ms===best?'#34d399':'var(--text)'}">${_lrFmtLap(l.ms)}</b></div>`).join('');
-  return `<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04)"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px"><b>ラップタイム推定</b><span style="color:var(--text3)">Best ${_lrFmtLap(best)}</span></div>${rows}<div style="font-size:10px;color:var(--text3);margin-top:4px">${gate&&gate.finish?'指定したスタート/ゴール':'GPS軌跡がスタート地点付近に戻ったタイミング'}から推定しています。</div></div>`;
+  return `<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04)"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px"><b>ラップタイム推定</b><span style="color:var(--text3)">Best ${_lrFmtLap(best)}</span></div>${rows}<div style="font-size:10px;color:var(--text3);margin-top:4px">${laps.autoAt!=null?'自動選択した計測線（GPS開始から'+laps.autoAt+'秒地点）の通過時刻':gate&&gate.finish?'指定したスタート/ゴール':'GPS計測線の通過時刻（補間値）'}から推定しています。</div></div>`;
 }
 function _lrPointAt(ts,track=_lrTrack){
   const pts=(track||[]).filter(p=>p.lat!=null&&p.lon!=null&&p.t!=null).sort((a,b)=>a.t-b.t);
@@ -5723,7 +5871,7 @@ function _collectedLimitCtx(d){
   rawTrack.forEach(p=>{if(Number(p.t)>1000000000000)absTimes.push(Number(p.t));});
   const endTs=Date.parse(d.recordedAt||d.uploadedAt||'')||Date.now();
   const durMs=Math.max(1000,Number(d.durationSec||0)*1000);
-  const startTs=absTimes.length?Math.min(...absTimes):(endTs-durMs);
+  const startTs=Number.isFinite(d.startTs)?d.startTs:absTimes.length?absTimes.reduce((a,b)=>Math.min(a,b)):(endTs-durMs);
   const events=rawEvents.map(e=>({
     ...e,t:_collectedLimitAbs(e.t,startTs),cat:e.cat||'yaw',
     la:e.la!=null?Number(e.la):(e.lat!=null?Number(e.lat):null),
@@ -5731,13 +5879,13 @@ function _collectedLimitCtx(d){
     g:e.g!=null?Number(e.g):null,speed:e.speed!=null?Number(e.speed):null
   })).filter(e=>e.t!=null).sort((a,b)=>a.t-b.t);
   let track=rawTrack.map(p=>({
-    t:_collectedLimitAbs(p.t,startTs),
+    t:_collectedLimitAbs(p.t,startTs),acc:p.acc??null,
     lat:p.lat!=null?Number(p.lat):(p.la!=null?Number(p.la):null),
     lon:p.lon!=null?Number(p.lon):(p.lo!=null?Number(p.lo):null),
     sp:p.sp!=null?Number(p.sp):(p.speed!=null?Number(p.speed):null)
   })).filter(p=>p.t!=null&&p.lat!=null&&p.lon!=null);
   if(track.length<2&&samples.length){
-    const seen=new Set();
+    let previousPosition;
     track=samples.map(s=>({
       t:_collectedLimitAbs(s.t,startTs),
       lat:s.la!=null?Number(s.la):null,
@@ -5746,7 +5894,7 @@ function _collectedLimitCtx(d){
     })).filter(p=>{
       if(p.t==null||p.lat==null||p.lon==null)return false;
       const k=`${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
-      if(seen.has(k))return false;seen.add(k);return true;
+      if(previousPosition===k)return false;previousPosition=k;return true;
     });
   }
   let series=rawSeries.map(p=>({
@@ -5756,7 +5904,7 @@ function _collectedLimitCtx(d){
     lat:p.lat!=null?Number(p.lat):null,
     speed:p.speed!=null?Number(p.speed):null
   })).filter(p=>p.t!=null&&p.g!=null);
-  let grav=null,lastT=-Infinity,maxG=0;
+  let grav=null,lastT=-Infinity,maxG=0,prev=null;
   if(series.length){
     series.forEach(p=>{if(p.g>maxG)maxG=p.g;});
   }else{
@@ -5765,10 +5913,11 @@ function _collectedLimitCtx(d){
       const x=Number(s.ax),y=Number(s.ay),z=Number(s.az);
       if(t==null||!isFinite(x)||!isFinite(y)||!isFinite(z))return;
       if(!grav){grav={x,y,z};return;}
-      const al=Math.hypot(x-grav.x,y-grav.y,z-grav.z)<0.6?0.02:0.0005;
+      const al=sampleAlpha(Math.hypot(x-grav.x,y-grav.y,z-grav.z)<0.6?0.02:0.0005,prev==null?1000/60:t-prev);prev=t;
       grav.x+=(x-grav.x)*al;grav.y+=(y-grav.y)*al;grav.z+=(z-grav.z)*al;
       const dx=x-grav.x,dy=y-grav.y,dz=z-grav.z;
-      const g=Math.hypot(dx,dy,dz)/9.80665;
+      const vertical=(dx*grav.x+dy*grav.y+dz*grav.z)/(Math.hypot(grav.x,grav.y,grav.z)||1);
+      const g=Math.sqrt(Math.max(0,dx*dx+dy*dy+dz*dz-vertical*vertical))/9.80665;
       if(g>maxG)maxG=g;
       if(t-lastT>=120){
         series.push({t,g:+g.toFixed(3),lon:null,lat:null,speed:s.sp!=null?+(Number(s.sp)*3.6).toFixed(1):null});
@@ -5776,8 +5925,10 @@ function _collectedLimitCtx(d){
       }
     });
   }
-  events.forEach(e=>{if(e.g!=null&&e.g>maxG)maxG=e.g;});
-  const acc=(track.find(p=>p.acc!=null)||{}).acc;
+  if(!series.length)events.forEach(e=>{if(e.cat==='yaw'&&e.g!=null&&e.g>maxG)maxG=e.g;});
+  if(Number.isFinite(d.maxHorizontalG))maxG=d.maxHorizontalG;
+  const accuracy=track.map(p=>p.acc).filter(Number.isFinite).sort((a,b)=>a-b);
+  const acc=accuracy[Math.floor(accuracy.length/2)]??null;
   return {startTs,events,track,series,maxG,acc,car:d.car||{},durationSec:d.durationSec||0,gate:{start:null,finish:null}};
 }
 function _collectedLimitBounds(ctx){
@@ -5785,7 +5936,7 @@ function _collectedLimitBounds(ctx){
   ctx.track.forEach(p=>{if(p.t)times.push(p.t);});
   ctx.series.forEach(p=>{if(p.t)times.push(p.t);});
   ctx.events.forEach(e=>{if(e.t)times.push(e.t);});
-  const t0=ctx.startTs||Math.min(...times),t1=Math.max(...times,t0+1000);
+  const t0=ctx.startTs||times.reduce((a,b)=>Math.min(a,b)),t1=times.reduce((a,b)=>Math.max(a,b),t0+1000);
   return {t0,t1};
 }
 function _collectedLimitSummary(ctx){
@@ -5810,7 +5961,7 @@ function _collectedLimitSummary(ctx){
     const label=best.sym==='under'?'アンダー':'オーバー';
     const col=best.sym==='under'?'#60a5fa':'#f87171';
     const drive=ctx.car.drive||((getCar()&&getCar().drive)||'FF');
-    html+=`<div style="margin-top:8px;font-size:13px">本コースの主課題：<b style="color:${col}">${_LR_PN[best.ph]}・${label}</b>（${best.c}回で最多）</div>
+    html+=`<div style="margin-top:8px;font-size:13px">最多の挙動候補：<b style="color:${col}">${_LR_PN[best.ph]}・${label}</b>（${best.c}回で最多）</div>
       <div style="font-size:11px;color:var(--text3);margin:4px 0 6px">お手軽度順の対策（🟢すぐ→🔴部品交換）。収集データ表示なので車両側のヨー診断設定は変更しません。</div>
       ${_lrAdviceHtml(best.sym,best.ph,drive)}`;
   }else{
@@ -5958,7 +6109,7 @@ function _collectedFreqSpeedAt(gps,t){
   if(!gps.length)return null;
   let best=gps[0];
   for(const p of gps){if(Math.abs(p.t-t)<Math.abs(best.t-t))best=p;}
-  return best.spd!=null?best.spd*3.6:null;
+  return Math.abs(best.t-t)<=3000&&best.spd!=null?best.spd*3.6:null;
 }
 function _collectedFreqAnalyze(d){
   const samples=(Array.isArray(d.samples)?d.samples:[]).map(s=>({
@@ -5966,17 +6117,20 @@ function _collectedFreqAnalyze(d){
   })).filter(s=>isFinite(s.x)&&isFinite(s.y)&&isFinite(s.z)).sort((a,b)=>a.t-b.t);
   const gps=_collectedFreqGps(d);
   const freqs=_fmGrid();
-  const segs=[];
+  const segs=[];let covered=0,left=0,right=0;
   if(samples.length){
     const start=samples[0].t,end=samples[samples.length-1].t;
-    for(let t0=start;t0+FM_SEG_S*1000<=end;t0+=FM_SEG_S*1000){
-      const seg=samples.filter(s=>s.t>=t0&&s.t<t0+FM_SEG_S*1000);
+    for(let t0=start;t0+FM_SEG_S*1000<=end;t0+=FM_STEP_S*1000){
+      while(left<samples.length&&samples[left].t<t0)left++;
+      while(right<samples.length&&samples[right].t<t0+FM_SEG_S*1000)right++;
+      const seg=samples.slice(left,right);
       const r=_fmSegPsd(seg);
       if(!r)continue;
-      segs.push({...r,t:t0+FM_SEG_S*500,speed:_collectedFreqSpeedAt(gps,t0+FM_SEG_S*500)});
+      covered+=_fmCovered(segs,t0);
+      segs.push({...r,start:t0,t:t0+FM_SEG_S*500,speed:_collectedFreqSpeedAt(gps,t0+FM_SEG_S*500)});
     }
   }
-  if(segs.length<2)return {ok:false,reason:'有効な解析区間が足りません',samples,gps,segs,freqs};
+  if(covered<20)return {ok:false,reason:'有効な解析区間が足りません',samples,gps,segs,freqs};
   const avg=freqs.map((_,i)=>segs.reduce((s,g)=>s+g.psd[i],0)/segs.length);
   const sm=_fmSmooth(avg);
   const car={...(d.car||{})};
@@ -5998,8 +6152,8 @@ function _collectedFreqAnalyze(d){
   const mount=String(d.mountLocation||'');
   const mountRisk=!mount||/アーム|吸盤|ホルダ|ダッシュ|コンソール|センター|内装|柔|揺|仮|手持|マグネット/i.test(mount);
   let conf=55,reasons=[];
-  if(segs.length>=6){conf+=10;reasons.push(`区間${segs.length}`);}else{conf-=6;reasons.push(`区間${segs.length}`);}
-  if(bands.size>=2){conf+=12;reasons.push(`速度帯${bands.size}`);}else{conf-=10;reasons.push('速度幅不足');}
+  if(covered>=FM_TARGET_S){conf+=10;reasons.push(`有効${covered}秒`);}else{conf-=6;reasons.push(`有効${covered}秒`);}
+  if(inv){conf+=12;reasons.push(`速度帯${inv.bandCount}`);}else{conf-=10;reasons.push('速度幅不足');}
   if(speedRange<8){conf-=16;reasons.push('速度変化が狭い');}
   else if(speedRange<18){conf-=8;reasons.push('速度幅やや狭い');}
   if(prom>=0.35){conf+=10;reasons.push('山が明確');}else if(prom<0.22){conf-=10;reasons.push('山が弱い');}
@@ -6131,15 +6285,35 @@ function renameCar(i,name){
   state.cars[i].name=name.trim()||`車両 ${i+1}`;save();renderCarTabs();
 }
 function deleteCar(i){
+  if(state.cars.length<=1||unsaved||storageBlocked){toast('最後の車両または未保存の車両は削除できません');return;}
   if(!confirm(`「${state.cars[i].name}」を削除しますか？記録もすべて削除されます。`))return;
   state.cars.splice(i,1);
-  if(state.selectedCar>=state.cars.length)state.selectedCar=state.cars.length-1;
+  if(i<state.selectedCar)state.selectedCar--;
+  if(!Number.isInteger(state.selectedCar)||state.selectedCar<0||state.selectedCar>=state.cars.length)state.selectedCar=state.cars.length-1;
   save();renderCarTabs();renderSettings();renderDashboard();toast('車両を削除しました');
 }
+function downloadBackup(){
+  if(storageBlocked){toast('読み込みエラーのため保存できません');return;}
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));
+  a.href=url;a.download='Mileage-'+localDay()+'-'+Date.now()+'.json';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function readBackup(input){
+  const file=input.files[0];if(!file)return;
+  const box=document.getElementById('importText');box.value='';
+  try{
+    const text=await file.text();
+    if(!validRecords(JSON.parse(text)))throw Error();
+    box.value=text;
+  }catch(e){toast('Mileageの記録ファイルを読み込めません');}
+  finally{input.value='';}
+}
 function exportData(){
+  if(storageBlocked){toast('読み込みエラーのためエクスポートできません');return;}
   const json=JSON.stringify(state,null,2);
   if(navigator.clipboard){
-    navigator.clipboard.writeText(json).then(()=>toast('データをコピーしました。メモ帳などに貼り付けてください'));
+    navigator.clipboard.writeText(json).then(()=>toast('データをコピーしました。メモ帳などに貼り付けてください')).catch(()=>toast('コピーできません。クリップボードの許可を確認してください'));
   }else{
     const ta=document.createElement('textarea');
     ta.value=json;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();
@@ -6150,23 +6324,30 @@ function importData(){
   try{
     const text=document.getElementById('importText').value.trim();
     const data=JSON.parse(text);
-    if(!data.cars)throw new Error('invalid');
-    if(!confirm('現在のデータを上書きしますか？'))return;
-    state=data;normalizeState();save();hideModal('importModal');
+    if(!validRecords(data))throw new Error('invalid');
+    const count=data.cars.reduce((n,c)=>n+(c.records?.length||0),0);
+    if(!confirm('車両'+data.cars.length+'台・整備'+count+'件で現在の記録を置き換えます。よろしいですか？'))return;
+    if(storageBlocked||unsaved){toast('未保存のデータを先に確認してください');return;}
+    const original=state,previousUnsaved=unsaved;
+    state=data;normalizeState();
+    if(!save()){state=original;unsaved=previousUnsaved;storageNotice('インポートできません。元の記録を保持しました。保存状態を確認してください。');return;}
+    hideModal('importModal');
     applyFontSize(state.fontSize);
     renderCarTabs();renderDashboard();updateProNav();updateGroupNav();
     toast('インポートしました');
   }catch(e){toast('データが正しくありません');}
 }
 function clearData(){
-  if(!confirm('本当にすべてのデータを削除しますか？この操作は元に戻せません。'))return;
-  state.cars.forEach(car=>{
-    (car.settings||[]).forEach(s=>{
-      if(s.fbIds)Object.entries(s.fbIds).forEach(([code,fbId])=>fbDelete(`groups/${code}/settings/${fbId}`));
-    });
-  });
+  if(storageBlocked||unsaved){toast('保存状態を確認してください');return;}
+  if(!confirm('端末内の全記録と、グループに共有した設定を削除しますか？この操作は元に戻せません。'))return;
+  const previous=state;
   state={selectedCar:0,cars:[{name:'車両 1',records:[],odomHistory:[],settings:[]}],notifyDays:30,proMode:false,nickname:'',groups:[],fontSize:14,groupCache:{}};
-  save();renderCarTabs();renderDashboard();updateProNav();updateGroupNav();renderGroupFreq();toast('データを削除しました');
+  normalizeState();
+  if(!save()){state=previous;unsaved=false;storageNotice('削除できません。元の記録を保持しました。');return;}
+  previous.cars.forEach(car=>(car.settings||[]).forEach(s=>{
+    if(s.fbIds)Object.entries(s.fbIds).forEach(([code,fbId])=>fbDelete(`groups/${code}/settings/${fbId}`));
+  }));
+  renderCarTabs();renderDashboard();updateProNav();updateGroupNav();renderGroupFreq();toast('データを削除しました');
 }
 
 // ---- Firebase ----
@@ -6211,9 +6392,10 @@ function _accExpand(el){
 }
 
 function toast(msg){
-  const el=document.getElementById('snackbar');
+  if((unsaved||storageBlocked)&&/保存しました|登録しました|更新しました|記録しました|削除しました/.test(msg))return;
+  const el=document.getElementById('snackbar');clearTimeout(el.hideTimer);
   el.textContent=msg;el.classList.add('show');
-  setTimeout(()=>el.classList.remove('show'),2500);
+  el.hideTimer=setTimeout(()=>el.classList.remove('show'),3000);
 }
 
 load();
