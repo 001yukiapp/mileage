@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Mileage 3.24.1</title>
+<title>Mileage 3.25.0</title>
 <style>
 :root{
   --bg:#0f172a;--bg2:#1e293b;--bg3:#334155;
@@ -203,7 +203,7 @@ button:focus-visible,.form-input:focus-visible{outline:2px solid #93c5fd;outline
 <div id="app">
   <div class="header">
     <div class="header-top">
-      <span class="header-title">Mileage <span class="header-version">3.24.1</span></span>
+      <span class="header-title">Mileage <span class="header-version">3.25.0</span></span>
       <div style="display:flex;align-items:center;gap:10px">
         <div id="updateBadge" style="display:none">
           <a id="updateLink" href="#" style="font-size:11px;background:rgba(245,158,11,.2);color:#fcd34d;border:1px solid rgba(245,158,11,.3);padding:4px 10px;border-radius:20px;text-decoration:none;cursor:pointer" onclick="showUpdateModal(event)">🆕 アップデートあり</a>
@@ -511,6 +511,18 @@ button:focus-visible,.form-input:focus-visible{outline:2px solid #93c5fd;outline
         <p class="section-title">📡 実測（センサーで測る）</p>
         <div style="font-size:11px;color:#fbbf24;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.7">🛠️ 測定精度の向上に取り組んでいます。表示される測定値は<b>参考値</b>としてご利用ください。</div>
 
+        <button class="btn btn-primary" onclick="uniOpen()" style="margin:0 0 14px">統一計測　β</button>
+        <div id="uniPanel" class="measure-panel" hidden>
+          <div id="uniSetup">
+            <p style="font-size:14px;line-height:1.7;margin-bottom:12px">固有振動数・Gサークル・限界走行を同時記録。停車中に端末を固定し、画面を開いたまま測定してください。操作は停車中に。</p>
+            <label>測定位置<select id="uniAxle" class="form-input"><option value="F">前軸寄り</option><option value="R">後軸寄り</option></select></label>
+            <label>固定場所（任意）<select id="uniMount" class="form-input"><option value="">未選択</option><option>センターコンソール</option><option>ダッシュボード</option><option>スマホホルダー</option><option>フロア</option><option>ストラット付近</option></select></label>
+            <button class="btn btn-primary" style="margin:14px 0" onclick="uniStart()">まとめて計測開始</button>
+            <p style="font-size:12px">最大30分または12万点。GPS軌跡はこの画面だけで使用します。</p>
+          </div>
+          <div id="uniLive" hidden><p id="uniStatus" role="status" style="margin:20px 0"></p><button class="btn btn-danger" onclick="uniStop()">停止して結果を見る</button></div>
+          <div id="uniResults"></div>
+        </div>
         <div class="accordion-header" onclick="toggleAccordion('accLimitRun')">
           <span class="accordion-title">🏁 限界走行実測（セッティングアドバイス）</span>
           <span class="accordion-arrow" id="arrowLimitRun">▼</span>
@@ -797,7 +809,7 @@ button:focus-visible,.form-input:focus-visible{outline:2px solid #93c5fd;outline
       <div class="card">
         <p class="section-title">バージョン情報</p>
         <div style="font-size:13px;color:var(--text2);line-height:2">
-          <p>現在のバージョン: <strong style="color:var(--text)">3.24.1</strong></p>
+          <p>現在のバージョン: <strong style="color:var(--text)">3.25.0</strong></p>
           <p id="versionNote" style="color:var(--text3);font-size:12px"></p>
         </div>
       </div>
@@ -1356,7 +1368,7 @@ button:focus-visible,.form-input:focus-visible{outline:2px solid #93c5fd;outline
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
-const APP_VERSION = '3.24.1';
+const APP_VERSION = '3.25.0';
 const FB_URL = 'https://milage-8fb82-default-rtdb.firebaseio.com';
 const VERSION_URL = 'https://001yukiapp.github.io/mileage/beta/version.json';
 
@@ -3610,8 +3622,165 @@ const COND_TXT={
   dcRun:'<b>📱 スマホをしっかり固定して、本気で走ってください。</b><br>・加速・減速・コーナー、思い切り攻めてOK<br>・走行後にデータを土居に送信します<br><span style="color:#fbbf24">⚠️ 運転中は画面を見ないで。落下注意。屋外（GPS）で。</span>'
 };
 let _measureMode=null,_measurePanel=null,_measurePlaceholder=null;
-const MEASURE_TITLES={limit:'🏁 限界走行実測',freq:'📱 固有振動数 実測',g:'🎯 Gサークル'};
-const MEASURE_PANEL_IDS={limit:'limitMeasurePanel',freq:'freqMeasurePanel',g:'gMeasurePanel'};
+// β専用。時刻は計測開始からのms。区間の判定は全記録を残したまま行う。
+function highLoadRanges(series){
+  const ranges=[];
+  let onset=null,active=false,last=null,prev=null,side=0;
+  function reset(){
+    if(active)ranges.push({start:onset,end:last});
+    onset=last=null;active=false;side=0;
+  }
+  for(const p of series){
+    if(prev!=null&&(p.t-prev>350||p.t<=prev))reset();
+    prev=p.t;
+    if(!Number.isFinite(p.speed)||p.speed<25||p.speed>360||p.acc>35||
+       !Number.isFinite(p.lat)||!Number.isFinite(p.lon)){reset();continue;}
+    const lateral=Math.abs(p.lat),brake=-p.lon;
+    if(active){
+      if(lateral>=0.40||brake>=0.35)last=p.t;
+      else if(p.t-last>=700)reset();
+      continue;
+    }
+    const sign=lateral>=0.60?Math.sign(p.lat):brake>=0.55?2:0;
+    if(!sign){reset();continue;}
+    if(side!==sign){onset=p.t;side=sign;}
+    if(p.t-onset>=600){active=true;last=p.t;}
+  }
+  reset();return ranges;
+}
+let uni=null,uniJob=null,uniTicket=0;
+const uniEl=id=>document.getElementById('uni'+id);
+function uniOpen(){
+  if(!openMeasureMode('all'))return;
+  if(uniJob){_collectedLimitScrub('localRun');_collectedFreqRender('localFreq');}
+}
+function uniStart(){
+  if(uni||_gmActive||_fmActive||_lrActive||_ymActive||_dcActive||_gmRecord||_lrRecord){toast('ほかの計測を終了してください');return;}
+  if(uniJob&&!uniJob.sent&&!confirm('前の統一計測結果を置き換えます。必要なら先にファイルに保存してください。'))return;
+  const ticket=++uniTicket;
+  _ensureMotionPerm(()=>{
+    if(ticket!==uniTicket||_measureMode!=='all'||uni)return;
+    uniJob=null;delete _collectedLimitViews.localRun;delete _collectedFreqViews.localFreq;
+    const s=uni={start:Date.now(),samples:[],series:[],track:[],gps:null,axle:uniEl('Axle').value,mount:uniEl('Mount').value};
+    uniEl('Results').innerHTML='';uniEl('Setup').hidden=true;uniEl('Live').hidden=false;
+    uniEl('Status').textContent='停車したまま約1秒、ゼロ点を校正中…';
+    _gmActive=true;_gmGravInit=false;_gmLong=0;_gmLat=0;resetGPeaks(true);calibrateGMeter(true);
+    _lrActive=true;_lrPrev=null;_lrGravInit=false;_lrSpeed=_lrLastPos=_lrAcc=null;_lrU=_gmOrientU();
+    _lrStartTs=s.start;_lrEvents=[];_lrSeries=[];_lrTrack=[];_lrStreak={};_lrBounceStreak={};
+    _lrCount=_lrMaxG=_lrVertLP=_lrLowE=_lrHighE=_lrBounceCool=0;
+    window.addEventListener('devicemotion',uniMotion);
+    if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{if(uni===s)s.wake=w;else w.release();}).catch(()=>{});
+    try{
+      s.watch=navigator.geolocation.watchPosition(p=>{
+        if(uni!==s||p.timestamp<s.start||Date.now()-p.timestamp>2500||p.timestamp<=s.lastFix)return;
+        s.lastFix=p.timestamp;
+        const c=p.coords,sp=c.speed;
+        _lrAcc=c.accuracy;
+        _lrSpeed=Number.isFinite(sp)&&sp>=0&&sp<=100&&c.accuracy<=35?sp:null;
+        _lrLastPos={lat:c.latitude,lon:c.longitude,t:p.timestamp};
+        if(c.accuracy<=35)s.track.push({t:p.timestamp-s.start,lat:c.latitude,lon:c.longitude,sp:_lrSpeed,acc:c.accuracy});
+      },()=>{if(uni===s)_lrSpeed=null;},{enableHighAccuracy:true,maximumAge:0,timeout:10000});
+    }catch(_){}
+    s.timer=setInterval(()=>{
+      const sec=Math.floor((Date.now()-s.start)/1000);
+      const valid=_lrSpeed!=null&&_lrLastPos&&Date.now()-_lrLastPos.t<2500;
+      uniEl('Status').textContent=!_gmGravInit?'校正中・停車して端末を固定してください':
+        '● 記録中　'+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+'　'+(valid?'GPS受信中':'速度未取得・限界判定保留');
+      if(s.samples.length&&Date.now()-s.start-s.samples.at(-1).t>5000){uniStop('センサーの中断を検出したため、取得済みの記録を表示しています。');return;}
+      if(!s.samples.length&&sec>=12)uniStop('センサー入力と固定状態を確認してください。');
+      else if(sec>=1800)uniStop('30分の記録上限に達しました。');
+    },500);
+  },()=>toast('モーションセンサーの許可が必要です'));
+}
+function uniMotion(e){
+  const s=uni,a=e.accelerationIncludingGravity;
+  if(!s||!a||![a.x,a.y,a.z].every(Number.isFinite))return;
+  const now=Date.now(),t=now-s.start;
+  _gmHandler(e);
+  if(!_gmGravInit)return;
+  if(!_lrGravInit){_lrGrav={..._gmGrav};_lrGravInit=true;}
+  if(!_lrLastPos||now-_lrLastPos.t>2500)_lrSpeed=null;
+  _lrHandler(e);
+  const r=e.rotationRate||{},num=v=>Number.isFinite(v)?+v.toFixed(4):null;
+  s.samples.push({t,ax:num(a.x),ay:num(a.y),az:num(a.z),rx:num(r.alpha),ry:num(r.beta),rz:num(r.gamma)});
+  if(!s.series.length||t-s.series.at(-1).t>=100){
+    s.series.push({t,lat:num(_gmLat),lon:num(_gmLong),g:num(Math.hypot(_gmLat,_gmLong)),speed:_lrSpeed==null?null:num(_lrSpeed*3.6),acc:_lrAcc});
+  }
+  if(s.samples.length>=120000)uniStop('記録上限に達しました。');
+}
+function uniBuild(s){
+  const ranges=highLoadRanges(s.series);
+  const inside=t=>ranges.some(w=>w.start<=t&&t<=w.end);
+  const events=_lrEvents.map(({t,cat,kind,g,speed,ph})=>({t:t-s.start,cat,kind,g,speed,ph})).filter(e=>inside(e.t));
+  const car={name:'非公開'},src=getCar();
+  for(const k of ['weight','frontRatio','rearRatio','springF','springR','leverF','leverR','unsprungF','unsprungR'])if(Number.isFinite(src[k]))car[k]=src[k];
+  const duration=s.samples.at(-1).t,windows=[];
+  let i=0;
+  for(let start=s.samples[0].t;start+10000<=duration;start+=2000){
+    while(i<s.series.length&&s.series[i].t<start)i++;
+    let j=i,sum=0,n=0,clean=true;
+    for(;j<s.series.length&&s.series[j].t<start+10000;j++){
+      const p=s.series[j];
+      if(p.g>0.25||p.speed!=null&&p.speed<12){clean=false;break;}
+      if(p.speed!=null){sum+=p.speed;n++;}
+    }
+    if(clean&&j-i>=50)windows.push({start,speed:n?sum/n:null});
+  }
+  const data={app:'mileage-datacollect',mode:'unified',ver:APP_VERSION,car,sender:'匿名',axle:s.axle,mountLocation:s.mount,
+    durationSec:duration/1000,sampleCount:s.samples.length,samples:s.samples,windows,series:s.series.map(({lat,lon,...rest})=>({...rest,latG:lat,longG:lon})),events,ranges,
+    peaks:{..._gmPeaks},maxHorizontalG:_gmPeaks.total,lapTimesMs:_lrDetectLaps(s.track).map(l=>l.ms)};
+  return data;
+}
+function uniSummary(d,host,key,track=[]){
+  const f=_collectedFreqAnalyze(d),c=_collectedLimitCtx({...d,track,startTs:1});
+  if(!d.series?.length)throw Error('no motion data');
+  const ranges=d.ranges||[],laps=d.lapTimesMs||[];
+  c.unified=true;c.highLoad=ranges.length;c.ranges=ranges;
+  for(const e of c.events){
+    const pos=_lrPointAt(e.t,c.track);
+    if(pos&&Math.abs(pos.t-e.t)<2500){e.la=pos.lat;e.lo=pos.lon;}
+  }
+  const seconds=ranges.reduce((sum,w)=>sum+w.end-w.start,0)/1000;
+  const coverage=Math.round(100*d.series.filter(p=>Number.isFinite(p.speed)).length/d.series.length);
+  const fmt=t=>Math.floor(t/60000)+':'+String(Math.floor(t/1000)%60).padStart(2,'0')+'.'+Math.floor(t%1000/100);
+  const gps=d.series.some(p=>Number.isFinite(p.speed));
+  const fk=key+'Freq',lk=key+'Run';
+  _collectedLimitViews[lk]=c;_collectedFreqViews[fk]=f;
+  host.innerHTML=`<div class="calc-result"><b>統一計測　${fmt(d.durationSec*1000)}</b>
+    <p style="margin:10px 0">最大 ${d.peaks.total.toFixed(2)} G　／　${f.ok?f.freq.toFixed(2)+' Hz（参考）':'振動の有効区間不足'}</p>
+    <b>限界走行候補　${gps?ranges.length+'区間・計'+seconds.toFixed(1)+'秒':'速度未取得・判定保留'}</b>
+    <p style="font-size:12px;margin-top:6px">速度取得率 ${coverage}% ／ 時系列の黄色帯だけを挙動判定に使用。タイヤの限界を示す値ではありません。</p>
+    ${ranges.length?`<details><summary style="padding:12px 0">区間を選んで時系列を見る</summary>${ranges.map((w,i)=>`<button class="btn btn-sm" style="background:var(--bg3);color:var(--text);margin:3px" onclick="uniJump('${lk}',${i})">${fmt(w.start)} 〜 ${fmt(w.end)}</button>`).join('')}</details>`:''}
+    ${laps.length?'推定 '+laps.length+'周 ／ ベスト '+_lrFmtLap(Math.min(...laps)):''}</div>
+    ${_collectedLimitHtml(d,c,lk)}${_collectedFreqHtml(d,f,fk)}`;
+  _collectedLimitScrub(lk);_collectedFreqRender(fk);
+}
+function uniJump(key,i){
+  const w=_collectedLimitViews[key].ranges[i],sl=document.getElementById(key+'_slider');
+  if(!w||!sl)return;
+  sl.value=Math.round((w.start+w.end)/20);
+  _collectedLimitScrub(key);
+  sl.scrollIntoView({block:'center'});
+}
+function uniStop(reason=''){
+  const s=uni;if(!s)return;
+  uni=null;clearInterval(s.timer);window.removeEventListener('devicemotion',uniMotion);
+  if(s.watch!=null)navigator.geolocation.clearWatch(s.watch);
+  if(s.wake)s.wake.release().catch(()=>{});
+  stopGMeter();stopLimitRun();
+  uniEl('Setup').hidden=false;uniEl('Live').hidden=true;
+  const host=uniEl('Results');
+  if(!s.samples.length||!s.series.length){host.textContent=reason||'計測データがありません';return;}
+  const data=uniBuild(s);
+  uniJob={data};
+  host.innerHTML=`<p>${reason}</p><button class="btn btn-primary" onclick="_fmSharePanel(this,uniJob)">計測データをアップロード・保存</button>
+    <p style="font-size:12px;margin:8px 0">次の計測や再読み込みで結果が消えます。必要な記録は先に保存してください。</p><div id="uniSummary"></div>`;
+  uniSummary(data,uniEl('Summary'),'local',s.track);
+  uniEl('Results').scrollIntoView({block:'start'});
+}
+
+const MEASURE_TITLES={all:'統一計測　β',limit:'🏁 限界走行実測',freq:'📱 固有振動数 実測',g:'🎯 Gサークル'};
+const MEASURE_PANEL_IDS={all:'uniPanel',limit:'limitMeasurePanel',freq:'freqMeasurePanel',g:'gMeasurePanel'};
 function openMeasureMode(mode){
   const panel=document.getElementById(MEASURE_PANEL_IDS[mode]);
   const body=document.getElementById('measureBody');
@@ -3622,7 +3791,7 @@ function openMeasureMode(mode){
   _measurePlaceholder=document.createElement('div');
   _measurePlaceholder.className='measure-panel-placeholder';
   panel.parentNode.insertBefore(_measurePlaceholder,panel);
-  body.appendChild(panel);
+  body.appendChild(panel);if(mode==="all")panel.hidden=false;
   _measureMode=mode;_measurePanel=panel;
   const title=document.getElementById('measureTitle');if(title)title.textContent=MEASURE_TITLES[mode]||'実測';
   ov.classList.add('show');ov.setAttribute('aria-hidden','false');
@@ -3631,6 +3800,11 @@ function openMeasureMode(mode){
 }
 function closeMeasureMode(){
   const ov=document.getElementById('measureOverlay');
+  if(_measureMode==='all'){
+    uniTicket++;
+    if(uni){uniStop();return false;}
+    _measurePanel.hidden=true;
+  }
   if(_measureMode==='limit')limitAttempt++;
   if(_measureMode==='limit'&&_lrActive){_lrFinish();return false;}
   if(_measureMode==='freq'&&_fmActive){
@@ -3854,7 +4028,7 @@ function setFreqAxle(ax){
 function startFreqMeasure(){
   setFreqAxle(_fmAxle); // セグメントの見た目を同期
   const go=()=>{
-    _fmActive=true;_fmState='watching';_fmBuffer=[];_fmSeg=[];_fmConfirmStart=0;_fmLastDetect=0;
+    _fmRaw=[];_fmShare=null;_fmActive=true;_fmState='watching';_fmBuffer=[];_fmSeg=[];_fmConfirmStart=0;_fmLastDetect=0;
     _fmPsdSum=null;_fmSegCount=0;_fmValidS=0;_fmFsSum=0;_fmLastFreq=0;_fmSegList=[];
     _fmAcquireWake();_fmStartGeo();
     document.getElementById('freqMeasureBtn').style.display='none';
@@ -3884,6 +4058,81 @@ function startFreqMeasure(){
   };
   _ensureMotionPerm(()=>_condModal('固有振動数 実測',COND_TXT.fmMeasure,go),_fmPermDenied);
 }
+// 通常計測の採用区間だけを保持。車名・座標・ユーザー情報は収集しない。
+let _fmShare=null,_fmRaw=[];
+function _fmKeepWindow(points){
+  const last=_fmRaw.at(-1)?.t??-Infinity;
+  for(const {t,x,y,z} of points)if(t>last)_fmRaw.push({t,ax:x,ay:y,az:z});
+}
+function _fmPrepareShare(freq,second,confidence,fs){
+  if(!_fmRaw.length)return;
+  const car={name:'非公開'},src=getCar(),base=_fmRaw[0].t;
+  for(const k of ['weight','frontRatio','rearRatio','springF','springR','leverF','leverR','unsprungF','unsprungR']){
+    if(Number.isFinite(src[k]))car[k]=src[k];
+  }
+  const samples=_fmRaw.map(p=>({...p,t:p.t-base}));
+  _fmShare={data:{app:'mileage-datacollect',ver:APP_VERSION,mode:'freq',sender:'匿名',car,axle:_fmAxle,
+    result:{freq,second:second?.f??null,confidence,validSec:_fmValidS},
+    durationSec:+(samples.at(-1).t/1000).toFixed(2),sampleCount:samples.length,sampleRateHz:+fs.toFixed(2),
+    windows:_fmSegList.map(w=>({start:w.start-base,speed:w.speed??null})),samples}};
+  _fmRaw=[];
+}
+async function _fmSubmit(job){
+  if(job.busy||job.sent)return;
+  job.busy=true;
+  try{
+    if(!job.id)job.id=crypto.randomUUID();
+    const d=job.data;
+    if(!d.uploadedAt)d.uploadedAt=new Date().toISOString();
+    const meta={mode:d.mode,sender:d.sender,car:d.car.name,axle:d.axle,mountLocation:d.mountLocation||'',
+      at:d.uploadedAt,durationSec:d.durationSec,sampleCount:d.sampleCount,comment:d.mode==='unified'?'統一計測・高負荷 '+d.ranges.length+'区間':d.result.freq.toFixed(2)+' Hz'};
+    for(const [path,value] of [['datacollect/'+d.mode,d],['datacollect_meta',meta]]){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+      try{
+        const response=await fetch(FB_URL+'/'+path+'/'+job.id+'.json?print=silent',{
+          method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(value),signal:controller.signal});
+        if(!response.ok)throw Error('write failed');
+      }finally{clearTimeout(timer);}
+    }
+    job.sent=true;
+  }finally{job.busy=false;}
+}
+function _fmSharePanel(button,job=_fmShare){
+  const all=job?.data.mode==='unified';if(!job||job.busy||job.sent)return;
+  const d=job.data,box=document.createElement('dialog');
+  box.style.cssText='margin:auto;width:min(92vw,400px);max-height:88vh;overflow:auto;border:0;border-radius:18px;background:var(--bg2);color:var(--text);padding:20px';
+  box.innerHTML=`<h2 style="font-size:18px">${all?'統一計測':'固有振動数'}のデータ共有</h2>
+    <p style="margin:12px 0">${d.axle==='R'?'後軸':'前軸'}寄り　${all?Math.round(d.durationSec)+'秒・高負荷 '+d.ranges.length+'区間':d.result.freq.toFixed(2)+' Hz ／ 有効'+d.result.validSec+'秒'}</p>
+    <label>固定場所（任意）<select class="form-input" style="margin-top:5px"><option value="">未選択</option><option>センターコンソール</option><option>ダッシュボード</option><option>スマホホルダー</option><option>フロア</option><option>ストラット付近</option></select></label>
+    <p style="margin:12px 0;font-size:13px;line-height:1.65">車両の数値設定・センサー波形・速度・測定結果を含みます。統一計測は低負荷区間を含む全記録が対象です。氏名、車名、位置座標は含みません。</p>
+    <p style="color:#fcd34d;font-size:13px;margin-bottom:10px">土居への送信先は第三者も閲覧可能です。手元に残すだけならファイル保存を選んでください。</p>
+    <p role="status" style="font-size:14px"></p>
+    <button class="btn btn-primary">土居に送信</button>
+    <button class="btn" style="background:var(--bg3);color:var(--text)">JSONファイルを保存</button>
+    <button class="btn" style="background:transparent;color:var(--text2)">閉じる</button>`;
+  const [send,download,close]=box.querySelectorAll('button'),mount=box.querySelector('select'),status=box.querySelector('[role=status]');
+  mount.value=d.mountLocation||'';mount.onchange=()=>{d.mountLocation=mount.value;};
+  download.onclick=()=>{
+    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
+    a.href=url;a.download='Mileage-'+d.mode+'-'+Date.now()+'.json';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  };
+  close.onclick=()=>box.close();
+  box.onclose=()=>box.remove();
+  box.oncancel=e=>{if(job.busy)e.preventDefault();};
+  send.onclick=async()=>{
+    send.disabled=mount.disabled=close.disabled=true;status.textContent='送信中…';
+    try{
+      await _fmSubmit(job);
+      status.textContent='送信しました';send.hidden=true;button.textContent='送信済み・ファイル保存';button.onclick=download.onclick;
+    }catch(e){
+      status.textContent='送信完了を確認できません。再試行するかファイルを保存してください。';
+      send.textContent='再試行';send.disabled=mount.disabled=false;
+    }finally{close.disabled=false;}
+  };
+  document.body.append(box);box.showModal();
+}
+
 function _fmHandler(e){
   if(!_fmActive)return;
   const a=e.accelerationIncludingGravity||e.acceleration;
@@ -3914,11 +4163,13 @@ function _fmStartMeasuring(){
     _fmStatus('📊 測定中…',`有効データ ${_fmValidS}/${FM_TARGET_S}秒`);
     if(_fmSeg.length&&(_fmSeg[_fmSeg.length-1].t-_fmSeg[0].t)>=FM_SEG_S*1000){
       const t0=_fmSeg[0].t;
-      const r=_fmSegPsd(_fmSeg.filter(p=>p.t<t0+FM_SEG_S*1000));
+      const points=_fmSeg.filter(p=>p.t<t0+FM_SEG_S*1000);
+      const r=_fmSegPsd(points);
       _fmSeg=_fmSeg.filter(p=>p.t>=t0+FM_STEP_S*1000);
       if(r){
         if(!_fmPsdSum)_fmPsdSum=r.psd.slice();
         else r.psd.forEach((p,i)=>_fmPsdSum[i]+=p);
+        _fmKeepWindow(points);
         _fmValidS+=_fmCovered(_fmSegList,t0);
         _fmSegCount++;_fmFsSum+=r.fs;
         _fmSegList.push({start:t0,psd:r.psd,speed:_fmSpeed}); // 速度タグ付きで保持（速度不変ピーク選択用）
@@ -4114,6 +4365,7 @@ function _analyzeFreq(partial){
       <div style="font-size:10px;color:var(--text3);margin-top:2px">減衰（跳ね/突っ張り）の判断は、走行中にばたつきを検知する「限界走行実測」をご利用ください。</div>
     </div>`;
   }
+  _fmPrepareShare(freq,second,_conf,fsAvg);
   el.innerHTML=`<div class="calc-result">
     ${partialNote}
     <div style="font-size:11px;color:var(--text3);margin-bottom:8px">測定結果（有効${_fmValidS}秒・${_fmSegCount}区間平均・${fsAvg.toFixed(0)}Hzサンプリング）</div>
@@ -4121,6 +4373,7 @@ function _analyzeFreq(partial){
       <div class="calc-item"><div class="calc-item-label">固有振動数</div><div class="calc-item-value" style="color:${freqColor(freq)}">${freq.toFixed(2)} Hz</div></div>
       <div class="calc-item"><div class="calc-item-label">第2ピーク</div><div class="calc-item-value" style="font-size:1em;color:var(--text3)">${second?second.f.toFixed(2)+' Hz':'なし'}</div></div>
     </div>
+    ${_fmShare?'<button class="btn btn-primary" style="margin:10px 0" onclick="_fmSharePanel(this)">計測データを送る・保存</button>':''}
     ${second?'<div style="font-size:11px;color:var(--text3);margin-top:6px">第2ピークは前後どちらかの軸の共振の可能性があります</div>':''}
     ${_methodNote}
     ${_mountNote}
@@ -5818,7 +6071,7 @@ async function loadCollectedData(){
       ${m.comment?`<div style="font-size:11px;color:var(--text2);margin:3px 0">${esc(m.comment)}</div>`:''}
       <div style="font-size:10px;color:var(--text3)">${esc(String(m.at||'').slice(0,16).replace('T',' '))}・${m.durationSec||'?'}秒・${(m.sampleCount||0).toLocaleString()}件</div>
       <div style="display:flex;gap:6px;margin-top:6px">
-        ${(m.mode==='limitrun'||m.mode==='freq')?`<button class="btn btn-sm" style="flex:1;background:#16a34a;color:#fff" onclick="previewCollectedSummary('${m.mode}','${m.id}',this)">📊 サマリ</button>`:''}
+        ${(m.mode==='limitrun'||m.mode==='freq'||m.mode==='unified')?`<button class="btn btn-sm" style="flex:1;background:#16a34a;color:#fff" onclick="previewCollectedSummary('${m.mode}','${m.id}',this)">📊 サマリ</button>`:''}
         <button class="btn btn-sm" style="flex:1;background:var(--blue);color:#fff" onclick="downloadCollected('${m.mode}','${m.id}',this)">⬇ ダウンロード</button>
         <button class="btn btn-sm" style="flex:0 0 auto;padding:4px 12px;background:var(--bg2);color:#f87171" onclick="deleteCollected('${m.mode}','${m.id}')">削除</button>
       </div>
@@ -5837,6 +6090,19 @@ async function downloadCollected(mode,id,btn){
 }
 const _collectedLimitViews={};
 async function previewCollectedSummary(mode,id,btn){
+  if(mode==='unified'){
+    const host=document.getElementById('collectedPreview_'+id);if(!host)return;
+    if(host.dataset.open==='1'){host.innerHTML='';host.dataset.open='';btn.textContent='📊 サマリ';return;}
+    btn.disabled=true;
+    try{
+      const data=await fbGet('datacollect/unified/'+id);
+      if(!data)throw Error();
+      uniSummary(data,host,'all_'+id.replace(/[^a-zA-Z0-9_]/g,'_'));
+      btn.textContent='閉じる';host.dataset.open='1';
+    }catch(e){host.textContent='記録を表示できませんでした';}
+    finally{btn.disabled=false;}
+    return;
+  }
   if(mode==='limitrun')return previewCollectedLimitRun(mode,id,btn);
   if(mode==='freq')return previewCollectedFreq(mode,id,btn);
   toast('このデータ形式のサマリは未対応です');
@@ -5900,8 +6166,8 @@ function _collectedLimitCtx(d){
   let series=rawSeries.map(p=>({
     t:_collectedLimitAbs(p.t,startTs),
     g:p.g!=null?Number(p.g):null,
-    lon:p.lon!=null?Number(p.lon):null,
-    lat:p.lat!=null?Number(p.lat):null,
+    lon:p.longG??(p.lon!=null?Number(p.lon):null),
+    lat:p.latG??(p.lat!=null?Number(p.lat):null),
     speed:p.speed!=null?Number(p.speed):null
   })).filter(p=>p.t!=null&&p.g!=null);
   let grav=null,lastT=-Infinity,maxG=0,prev=null;
@@ -5941,6 +6207,7 @@ function _collectedLimitBounds(ctx){
 }
 function _collectedLimitSummary(ctx){
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  if(ctx.unified&&!ctx.highLoad)return '<p style="font-size:13px">対象区間がないため、限界走行の判定は行っていません。</p>';
   const ev=ctx.events,yawCorners=_lrClusterYawEvents(ev,true);
   const b=_collectedLimitBounds(ctx);
   const elapsed=Math.round((b.t1-b.t0)/1000);
@@ -6073,6 +6340,13 @@ function _collectedLimitRenderTimeline(key,ctx,ts){
   const c=cv.getContext('2d');c.scale(dpr,dpr);c.clearRect(0,0,W,H);
   const padL=24,padR=8,padT=12,padB=24;
   const xOf=t=>padL+(Math.max(b.t0,Math.min(b.t1,t))-b.t0)/(b.t1-b.t0)*(W-padL-padR);
+  if(ctx.ranges){
+    c.fillStyle='rgba(251,191,36,.22)';
+    for(const w of ctx.ranges){
+      const a=xOf(ctx.startTs+w.start),z=xOf(ctx.startTs+w.end);
+      c.fillRect(a,padT,Math.max(1,z-a),H-padT-padB);
+    }
+  }
   const yYaw=padT+34,yBounce=padT+76;
   c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;
   [yYaw,yBounce].forEach(y=>{c.beginPath();c.moveTo(padL,y);c.lineTo(W-padR,y);c.stroke();});
@@ -6120,14 +6394,20 @@ function _collectedFreqAnalyze(d){
   const segs=[];let covered=0,left=0,right=0;
   if(samples.length){
     const start=samples[0].t,end=samples[samples.length-1].t;
-    for(let t0=start;t0+FM_SEG_S*1000<=end;t0+=FM_STEP_S*1000){
+    const windows=[];
+    if(Array.isArray(d.windows)&&d.windows.length<=1000){
+      for(const w of d.windows)if(Number.isFinite(w?.start)&&w.start>=start&&w.start<=end&&(!windows.length||w.start>windows.at(-1).start))windows.push(w);
+    }
+    if(!windows.length&&d.mode!=='unified')for(let t=start;t+FM_SEG_S*1000<=end;t+=FM_STEP_S*1000)windows.push({start:t,speed:_collectedFreqSpeedAt(gps,t+FM_SEG_S*500)});
+    for(const w of windows){
+      const t0=w.start;
       while(left<samples.length&&samples[left].t<t0)left++;
       while(right<samples.length&&samples[right].t<t0+FM_SEG_S*1000)right++;
       const seg=samples.slice(left,right);
       const r=_fmSegPsd(seg);
       if(!r)continue;
       covered+=_fmCovered(segs,t0);
-      segs.push({...r,start:t0,t:t0+FM_SEG_S*500,speed:_collectedFreqSpeedAt(gps,t0+FM_SEG_S*500)});
+      segs.push({...r,start:t0,t:t0+FM_SEG_S*500,speed:Number.isFinite(w.speed)?w.speed:null});
     }
   }
   if(covered<20)return {ok:false,reason:'有効な解析区間が足りません',samples,gps,segs,freqs};
@@ -6173,7 +6453,8 @@ function _collectedFreqAnalyze(d){
 }
 function _collectedFreqHtml(d,ctx,key){
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  if(!ctx.ok)return `<div style="margin-top:10px;background:var(--bg2);border-radius:8px;padding:10px;border:1px solid rgba(255,255,255,.06)"><div style="font-weight:700;font-size:13px;margin-bottom:6px">📊 固有振動数サマリ</div><div style="font-size:12px;color:#fbbf24">${esc(ctx.reason)}</div></div>`;
+  if(!ctx.ok)return `<div style="margin-top:10px;background:var(--bg2);border-radius:8px;padding:10px;border:1px solid rgba(255,255,255,.06)"><div style="font-weight:700;font-size:13px;margin-bottom:6px">📊 固有振動数サマリ</div>
+    ${Number.isFinite(d.result?.freq)?`<p>端末表示 ${d.result.freq.toFixed(2)} Hz ／ 以下は再解析</p>`:''}<div style="font-size:12px;color:#fbbf24">${esc(ctx.reason)}</div></div>`;
   const color=ctx.conf>=75?'#34d399':ctx.conf>=55?'#fbbf24':'#f87171';
   const label=ctx.conf>=75?'高め':ctx.conf>=55?'中くらい':'低め';
   const speedTxt=ctx.speeds.length?`${Math.min(...ctx.speeds).toFixed(0)}〜${Math.max(...ctx.speeds).toFixed(0)}km/h`:'速度なし';
@@ -6185,6 +6466,7 @@ function _collectedFreqHtml(d,ctx,key){
   const methodNote=`<div style="font-size:10px;color:var(--text3);margin-top:6px">ピーク選択: 実スペクトル上の局所ピークを採用。速度帯${ctx.invBands||ctx.bands||0}の共通性と計算値は信頼度評価に使用。</div>`;
   return `<div style="margin-top:10px;background:var(--bg2);border-radius:8px;padding:10px;border:1px solid rgba(255,255,255,.06)">
     <div style="font-weight:700;font-size:13px;margin-bottom:6px">📊 固有振動数サマリ</div>
+    ${Number.isFinite(d.result?.freq)?`<p>端末表示 ${d.result.freq.toFixed(2)} Hz ／ 以下は再解析</p>`:''}
     <div style="font-size:11px;color:var(--text3);margin-bottom:6px">${esc((d.car&&d.car.name)||'車両不明')} ／ ${esc(d.sender||'送信者不明')} ／ 測定軸=${ctx.axle==='R'?'後':'前'} ／ ${esc(String(d.recordedAt||d.uploadedAt||'').slice(0,16).replace('T',' '))}</div>
     <div class="calc-grid">
       <div class="calc-item"><div class="calc-item-label">実測</div><div class="calc-item-value" style="color:${freqColor(ctx.freq)}">${ctx.freq.toFixed(2)} Hz</div></div>
